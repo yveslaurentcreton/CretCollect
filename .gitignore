@@ -1,0 +1,34 @@
+# Local settings, keys and data
+.env
+.env.*
+!.env.example
+/data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# .NET
+bin/
+obj/
+TestResults/
+
+# Frontend
+node_modules/
+*.tsbuildinfo
+/src/CretCollect.Api/wwwroot/
+
+# Editors
+.DS_Store
+.idea/
+.vs/
+.vscode/
+*.user
+
+# Documentation site: generated from docs/, and its build
+/website/.astro/
+/website/dist/
+/website/src/content/docs/generated/
+
+# End-to-end run
+/tests/CretCollect.EndToEnd/test-results/

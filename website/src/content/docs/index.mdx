@@ -1,0 +1,94 @@
+---
+title: Scan the shelf. Keep the collection.
+template: splash
+hero:
+  title: Scan the shelf. Keep the collection.
+  tagline: Your games, films, music and books in one collection, on your own server. Scan the barcodes with your phone. An AI of your choice looks everything up meanwhile, and you choose where something is in doubt.
+  actions:
+    - text: Get started
+      link: /CretCollect/installation/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/yveslaurentcreton/CretCollect
+      icon: external
+      variant: minimal
+---
+
+import { LinkButton } from "@astrojs/starlight/components";
+
+import "../../styles/landing.css";
+import Start from "../../components/Start.astro";
+import Steps from "../../components/Steps.astro";
+
+{/* Every statement below about what CretCollect does holds for the documented release and links to the page that says so. */}
+
+## Start in three commands
+
+CretCollect is one Linux container, with [CretProduct](https://yveslaurentcreton.github.io/CretProduct/) beside it to look things up. On a machine with Docker and its Compose plugin:
+
+<Start />
+
+Open `http://localhost:8081` to connect an AI, and `http://localhost:8080` for your collection. [Installation](/CretCollect/installation/) explains each step, and [On your phone](/CretCollect/phone/) gives it the address with HTTPS that a camera asks for.
+
+## How a shelf gets in
+
+<Steps />
+
+You do not wait for any of it. What is not found stays in the queue, to [fill in or look up as something else](/CretCollect/queue/#when-nothing-is-found).
+
+## What you get
+
+<dl class="facts not-content">
+  <div>
+    <dt>One collection for all of it</dt>
+    <dd>Games on every platform, films and series, albums and books, each with the fields that matter to it. <a href="/CretCollect/fields/">Fields</a></dd>
+  </div>
+  <div>
+    <dt>It knows your copy</dt>
+    <dd>Loose, complete or sealed, in which condition, on which shelf, what you paid, and whether you finished it. Two copies of one game are two items. <a href="/CretCollect/collection/#your-copy">Your copy</a></dd>
+  </div>
+  <div>
+    <dt>An app on your phone</dt>
+    <dd>On the home screen, with the camera, and readable without a connection. So in a shop you can see whether you have something already. <a href="/CretCollect/phone/">On your phone</a></dd>
+  </div>
+  <div>
+    <dt>The cover of your version</dt>
+    <dd>The AI looks at the pictures, and says when a cover may belong to another version. A photo of your own can always replace it. <a href="/CretCollect/queue/#when-something-is-in-doubt">When something is in doubt</a></dd>
+  </div>
+  <div>
+    <dt>Found while you type</dt>
+    <dd>The whole collection is on your device, so searching and filtering wait for nothing, also with thousands of items. <a href="/CretCollect/collection/#finding-something">Finding something</a></dd>
+  </div>
+</dl>
+
+## Made to run on your own server
+
+<dl class="facts not-content">
+  <div>
+    <dt>One container, one volume</dt>
+    <dd>The Compose file runs it hardened: a read-only file system, no Linux capabilities and a user without root rights. <a href="/CretCollect/installation/">Installation</a></dd>
+  </div>
+  <div>
+    <dt>The AI you already pay for</dt>
+    <dd>CretProduct works with an address that speaks OpenAI's Responses API, with Claude, or with your own ChatGPT subscription, and has a daily maximum. <a href="/CretCollect/lookups/">Looking things up</a></dd>
+  </div>
+  <div>
+    <dt>Yours to take along</dt>
+    <dd>Everything that was found is copied into your own storage. Download it as a table or complete, or back up one volume. <a href="/CretCollect/collection/#taking-your-data-along">Taking your data along</a></dd>
+  </div>
+  <div>
+    <dt>Nothing goes elsewhere</dt>
+    <dd>There is no account and no telemetry. What the camera sees never leaves your phone. <a href="/CretCollect/security/">Privacy and security</a></dd>
+  </div>
+</dl>
+
+## Where the project stands
+
+CretCollect is in early development. It has no sign-in of its own, so keep it on a network that you trust or [put one in front](/CretCollect/phone/#an-address-with-https). Its documentation says what it does today, and nothing that is only planned.
+
+The [releases](https://github.com/yveslaurentcreton/CretCollect/releases) list each version with what changed.
+
+<div class="actions not-content">
+  <LinkButton href="/CretCollect/installation/" icon="right-arrow">Get started</LinkButton>
+  <LinkButton href="https://github.com/yveslaurentcreton/CretCollect" variant="minimal" icon="external">View on GitHub</LinkButton>
+</div>

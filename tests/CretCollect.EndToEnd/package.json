@@ -1,0 +1,18 @@
+{
+  "name": "cretcollect-end-to-end",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.22.0"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "covers": "node sample/draw-covers.mjs",
+    "photos": "node photograph.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/roboto": "5.3.1",
+    "@playwright/test": "1.65.2"
+  }
+}

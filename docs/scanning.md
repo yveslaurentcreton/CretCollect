@@ -1,0 +1,33 @@
+# Scanning
+
+Press **Scan** and hold the barcode in the frame. You do not press anything: a tone and a
+tap of the phone tell that it is read, and you take the next box. Meanwhile the ones
+before it are looked up.
+
+- **What do you scan?** Choose games, films, music or books when a pile holds only one of
+  them. They are then looked up faster. **Anything** finds it out by itself. An ISBN is
+  always looked up as a book.
+- **Shelf.** What you fill in here goes along with everything that you scan next, such as
+  the place, or that everything is complete.
+- **Light** and **Other camera** appear when your phone has them.
+
+The camera reads EAN and UPC codes. What it sees stays on your device.
+
+## You have it already
+
+When something is in your collection, the list says so at once, with where it stands.
+**Another** adds a second copy. Each copy is an item of its own, with its own condition,
+place and price.
+
+## Without the camera
+
+| | How |
+| --- | --- |
+| Typing | Press **Type** and enter a barcode, the code on a disc or cartridge such as `SLES-01234`, or a title |
+| Pasting | Put several codes in that box, one per line. So a list from another program comes in at once |
+| A hand scanner | Connect it to a computer and scan, on any screen. You do not click in a box first |
+| A photo | When the browser gives no camera, take a photo of the barcode |
+
+For something without any code, such as a loose cartridge, the title with the platform
+works: `Sky Harbour Game Boy`. And **Type**, then **Add by hand** makes an item without
+looking anything up.

@@ -1,0 +1,17 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- The display name. The API passes it on to the screens. -->
+    <Product>CretCollect</Product>
+    <!-- The version of a build outside a release. The image of a release gets its version from the release. -->
+    <Version>0.0.0-dev</Version>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+</Project>

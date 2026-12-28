@@ -1,0 +1,19 @@
+---
+// Starlight's hero, followed by the app on two phones. Only the landing page has a hero. The phones come after the title,
+// the line below it and the actions, so that a screen reader reaches them in that order; beside the text or below it is
+// the layout's choice (src/styles/landing.css).
+import Default from "@astrojs/starlight/components/Hero.astro";
+
+import collectionDark from "../assets/screens/collection-dark.webp";
+import collectionLight from "../assets/screens/collection-light.webp";
+import scan from "../assets/screens/scan-dark.webp";
+import Phone from "./Phone.astro";
+---
+
+<div class="hero-row">
+  <Default />
+  <div class="phones">
+    <Phone dark={scan} alt="Scanning: a barcode in front of the camera, and below it the boxes before, with their covers." isFirst />
+    <Phone dark={collectionDark} light={collectionLight} alt="A collection of games, films, music and books, standing on shelves." isFirst />
+  </div>
+</div>

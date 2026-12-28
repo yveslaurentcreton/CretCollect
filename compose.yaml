@@ -1,0 +1,50 @@
+# Starts CretCollect on this machine, with CretProduct to look things up. See docs/installation.md.
+#
+#   docker compose up --detach
+#
+# Then open http://localhost:8081 to add an AI provider to CretProduct, and http://localhost:8080 for your collection.
+
+name: cretcollect
+
+services:
+  cretcollect:
+    # Each release sets its own version here.
+    image: ghcr.io/yveslaurentcreton/cretcollect:0.1.0 # x-release-please-version
+    container_name: cretcollect
+    restart: unless-stopped
+    ports:
+      # Only this machine reaches it. See docs/phone.md to use it on your phone.
+      - "127.0.0.1:8080:8080"
+    environment:
+      Lookups__Address: http://cretproduct:8080
+      # The currency of what you paid, in three letters.
+      # Collection__Currency: EUR
+    volumes:
+      - collection:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # Looks up what you scan. Leave it out when you have one already, and give its address above.
+  cretproduct:
+    image: ghcr.io/yveslaurentcreton/cretproduct:0.1.1
+    container_name: cretproduct
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      # Lookups that call the AI, in any 24 hours.
+      Lookups__MaximumPerDay: 50
+      # Which country version of a product you mean, in two letters.
+      # Lookups__Country: BE
+    volumes:
+      - lookups:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  collection:
+  lookups:

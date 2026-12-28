@@ -1,0 +1,219 @@
+# Checks every commit on main once and releases it when it is the merge of a
+# release pull request.
+#
+# 1. ci and hygiene: the build and test workflow and the hygiene workflow,
+#    called for this commit: build, all tests, the documentation site, the
+#    image for both platforms, the end-to-end run, the starts, the image
+#    scans, the secret scan, the private-data check and the link check.
+#    Nothing below runs unless all pass.
+# 2. release-please: when this commit changes .release-please-manifest.json
+#    (the merge of a release pull request), Release Please creates the tag
+#    v<version> and the GitHub release for it. Then, for every commit, it
+#    opens or updates the release pull request from the Conventional Commits
+#    since the last release. That pull request is opened with the built-in
+#    token, so it runs no workflow itself; its merge is checked here. When an
+#    earlier attempt of this commit created the release already, the job
+#    accepts that release, so that running the jobs again publishes the image.
+# 3. publish: after a release, copies the image archive that the checks used,
+#    unchanged, to ghcr.io/yveslaurentcreton/cretcollect:<version>, and records
+#    its digest in the job summary. Only this exact version tag is published; no
+#    tag such as `latest` moves. Then it checks that the image can be pulled
+#    without a login, which fails while the package is private.
+# 4. pages: after the image of a release is published, the Pages workflow
+#    (pages.yml) builds the documentation site from this commit and deploys it
+#    to GitHub Pages, so the site describes the released version. A commit
+#    that is no release deploys nothing.
+#
+# Each job holds only the permissions it needs, from the token GitHub
+# provides; no other secret is used. Actions are pinned to full commit SHAs.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
+  hygiene:
+    name: Hygiene
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: ./.github/workflows/hygiene.yml
+
+  release-please:
+    name: Release Please
+    needs: [ci, hygiene]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # One at a time, in the order of the commits; a run on main is never
+    # cancelled.
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
+    permissions:
+      contents: write # the tag, the GitHub release and the release branch
+      pull-requests: write # the release pull request
+      issues: write # the labels of the release pull request
+    outputs:
+      created: ${{ steps.check.outputs.created }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      # Only the merge of a release pull request creates a release, so a
+      # release always belongs to a commit whose checks passed above. The
+      # outputs of the root package (".") carry no prefix: release_created,
+      # version, sha.
+      - name: Create the release
+        id: release
+        if: needs.ci.outputs.release == 'true'
+        # When an earlier attempt created the release already, this step
+        # fails on the existing tag or creates nothing; the next step then
+        # finds that release.
+        continue-on-error: true
+        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          skip-github-pull-request: true
+      # A run again of this commit (all jobs, or this job) finds the release
+      # of an earlier attempt and publishes the image for it, so a release is
+      # never left without its image.
+      - name: Check the release
+        id: check
+        if: needs.ci.outputs.release == 'true'
+        env:
+          CREATED: ${{ steps.release.outputs.release_created }}
+          RELEASED: ${{ steps.release.outputs.version }}
+          RELEASED_SHA: ${{ steps.release.outputs.sha }}
+          BUILT: ${{ needs.ci.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "$CREATED" = true ]; then
+            if [ "$RELEASED" != "$BUILT" ] || [ "$RELEASED_SHA" != "$GITHUB_SHA" ]; then
+              echo "::error::Release Please released $RELEASED at $RELEASED_SHA; the image was built as $BUILT at $GITHUB_SHA."
+              exit 1
+            fi
+            echo "Released v$RELEASED at $GITHUB_SHA."
+          else
+            # refs/tags/: a branch of the same name must not stand in for the tag.
+            tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/refs/tags/v$BUILT" --jq .sha 2>/dev/null || true)
+            released=$(gh release view "v$BUILT" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft --jq 'select(.isDraft | not) | .tagName' 2>/dev/null || true)
+            if [ "$tagged" != "$GITHUB_SHA" ] || [ "$released" != "v$BUILT" ]; then
+              echo "::error::This commit changes the version to $BUILT, but Release Please created no release, and no release v$BUILT exists at $GITHUB_SHA."
+              exit 1
+            fi
+            echo "::notice::v$BUILT was released at $GITHUB_SHA by an earlier attempt; its image is published now."
+          fi
+          {
+            echo "created=true"
+            echo "version=$BUILT"
+          } >> "$GITHUB_OUTPUT"
+      - name: Update the release pull request
+        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          skip-github-release: true
+
+  publish:
+    name: Publish the image
+    needs: [ci, release-please]
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+    env:
+      IMAGE: ghcr.io/yveslaurentcreton/cretcollect:${{ needs.release-please.outputs.version }}
+      ARCHIVE: oci-archive:cretcollect.oci.tar
+      VERSION: ${{ needs.release-please.outputs.version }}
+      BUILT: ${{ needs.ci.outputs.version }}
+      DIGEST: ${{ needs.ci.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cretcollect
+      - name: Check the archive
+        run: |
+          if [ "$VERSION" != "$BUILT" ]; then
+            echo "::error::The release is $VERSION, the checked image carries $BUILT."
+            exit 1
+          fi
+          archived=$(tar -xOf "${ARCHIVE#oci-archive:}" index.json | jq -r '.manifests | if length == 1 then .[0].digest else error("expected one image index") end')
+          if [ "$archived" != "${DIGEST:?}" ]; then
+            echo "::error::The archive holds $archived, the checks used $DIGEST."
+            exit 1
+          fi
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s' "$GH_TOKEN" | skopeo login ghcr.io --username "$ACTOR" --password-stdin
+          trap 'skopeo logout ghcr.io' EXIT
+          # A published version tag never moves. A retry of this job finds
+          # its own image and leaves it alone.
+          if skopeo inspect --raw "docker://$IMAGE" > existing.json 2>/dev/null; then
+            existing="sha256:$(sha256sum < existing.json | cut -d' ' -f1)"
+            if [ "$existing" != "$DIGEST" ]; then
+              echo "::error::$IMAGE exists already with digest $existing."
+              exit 1
+            fi
+            echo "$IMAGE is published already."
+          else
+            skopeo copy --all --preserve-digests "$ARCHIVE" "docker://$IMAGE"
+          fi
+          skopeo inspect --raw "docker://$IMAGE" > published.json
+          published="sha256:$(sha256sum < published.json | cut -d' ' -f1)"
+          if [ "$published" != "$DIGEST" ]; then
+            echo "::error::$IMAGE has digest $published, the checks used $DIGEST."
+            exit 1
+          fi
+          {
+            echo "### Published image"
+            echo
+            echo "- Image: \`$IMAGE\`"
+            echo "- Digest: \`$published\`"
+            echo "- Platforms: linux/amd64, linux/arm64"
+          } >> "$GITHUB_STEP_SUMMARY"
+      # A new package of a personal account can be private: then nobody but the
+      # owner can pull it. Only the owner can make it public, in the package
+      # settings on GitHub; no API changes the visibility of a package.
+      - name: Check that anyone can pull it
+        env:
+          SETTINGS: https://github.com/users/yveslaurentcreton/packages/container/cretcollect/settings
+        run: |
+          for _ in 1 2 3; do
+            if skopeo inspect --no-creds --raw "docker://$IMAGE" > anonymous.json; then
+              anonymous="sha256:$(sha256sum < anonymous.json | cut -d' ' -f1)"
+              if [ "$anonymous" != "$DIGEST" ]; then
+                echo "::error::Without a login, $IMAGE has digest $anonymous instead of $DIGEST."
+                exit 1
+              fi
+              echo "Anyone can pull $IMAGE."
+              echo "- Pull without a login: works" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$IMAGE is published, but it cannot be pulled without a login. While the package is private, the owner opens $SETTINGS, chooses Change visibility under Danger Zone and makes it Public, then runs the failed jobs of this run again."
+          echo "- Pull without a login: **fails**. Make the package public at $SETTINGS and run the failed jobs again; the image is not published twice." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+  # Skipped with the publication: only a release deploys the site. The
+  # deployment job of pages.yml needs the two permissions below; its build job
+  # holds a read-only token.
+  pages:
+    name: Pages
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

@@ -1,0 +1,291 @@
+import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { expect, test as base } from '@playwright/test';
+import { portsOf } from './compose.mjs';
+import { find } from './sample/catalogue.mjs';
+import { photographBarcode } from './sample/film-barcodes.mjs';
+
+// Every test starts with an empty collection, and fails when the browser reports an error or asks another host.
+const test = base.extend({
+  // On the machine itself a browser gives the camera without https.
+  baseURL: async ({}, use, { parallelIndex }) => use(`http://localhost:${portsOf(parallelIndex).app}`),
+  standIn: async ({}, use, { parallelIndex }) => use((settings) => fetch(`http://127.0.0.1:${portsOf(parallelIndex).standIn}/control`, { method: 'POST', body: JSON.stringify(settings) })),
+  page: async ({ page, baseURL, request, standIn }, use) => {
+    const problems = [];
+    page.on('pageerror', (error) => problems.push(error.message));
+    page.on('console', (message) => message.type() === 'error' && !message.text().includes('ERR_INTERNET_DISCONNECTED') && problems.push(message.text()));
+    page.on('request', (sent) => !sent.url().startsWith(baseURL) && !/^(blob|data):/.test(sent.url()) && problems.push(`Asked ${sent.url()}`));
+    await standIn({ mode: 'normal', delay: 300 });
+    await clear(request);
+    await use(page);
+    expect(problems).toEqual([]);
+  },
+});
+
+async function clear(request) {
+  const { items } = await (await request.get('/api/items')).json();
+  const { entries } = await (await request.get('/api/queue')).json();
+  await Promise.all([...items.map(({ id }) => request.delete(`/api/items/${id}`)), ...entries.map(({ id }) => request.delete(`/api/queue/${id}`))]);
+}
+
+const enter = (request, titles, copy = {}) =>
+  request.post('/api/queue', { data: { codes: titles.map((title) => ({ id: randomUUID(), text: find(title)?.barcode ?? title, kind: find(title)?.type === 'general' ? null : (find(title)?.type ?? null), copy })) } });
+
+async function keep(request, titles, copy) {
+  await enter(request, titles, copy);
+  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.filter(({ state }) => state === 'ready').length).toBe(titles.length);
+  const { entries } = await (await request.get('/api/queue')).json();
+  await request.post('/api/queue/keep', { data: { ids: entries.map(({ id }) => id) } });
+}
+
+const row = (page, title) => page.locator('.row', { hasText: title });
+
+test('boxes in front of the camera come into the queue one after the other, and are looked up meanwhile', async ({ page, request }) => {
+  await keep(request, ['The Salt Ledger'], { location: 'Study' });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Scan' }).click();
+
+  const scans = page.locator('.scans');
+  await expect(scans).toContainText('Sky Harbour');
+  await expect(scans).toContainText('You have this already · Study');
+  await expect(scans).toContainText('Harbour Lamps');
+
+  await page.getByRole('link', { name: /^Queue/ }).click();
+  await expect(row(page, 'Sky Harbour')).toContainText('PlayStation 2');
+  await expect(row(page, 'Harbour Lamps')).toContainText('Robin Sample · CD');
+  await expect(page.locator('.row')).toHaveCount(2);
+});
+
+test('several versions: the chosen one is looked up and kept', async ({ page, request }) => {
+  await enter(request, ['Fjord Riders 98']);
+  await page.goto('/queue');
+  await expect(row(page, 'Fjord Riders 98')).toContainText('Which version?');
+  await row(page, 'Fjord Riders 98').getByRole('link').click();
+  await page.getByRole('button', { name: 'French SLES-99107' }).click();
+
+  await expect(page.getByRole('button', { name: 'French SLES-99107' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.details')).toContainText('SLES-99107');
+  await page.getByRole('button', { name: 'Complete', exact: true }).click();
+  await page.getByRole('button', { name: 'Add to collection' }).click();
+
+  await expect(page.getByText('Fjord Riders 98 is in your collection')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nothing is waiting' })).toBeVisible();
+  const { items } = await (await request.get('/api/items')).json();
+  expect(items).toMatchObject([{ title: 'Fjord Riders 98', details: { code: 'SLES-99107', boxLanguage: 'French' }, copy: { completeness: 'complete' } }]);
+});
+
+test('what is in doubt is answered with a press, and the next one follows', async ({ page, request }) => {
+  await enter(request, ['Lantern Tactics', 'Fjord Riders 98']);
+  await page.goto('/queue');
+  await expect(row(page, 'Lantern Tactics')).toContainText('Pages disagree · Which cover?');
+  await row(page, 'Lantern Tactics').getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Which cover is yours?' })).toBeVisible();
+  await page.getByRole('button', { name: /Gold frame/ }).click();
+  await page.getByRole('button', { name: 'Gold Edition 1 page' }).click();
+  await expect(page.getByRole('heading', { name: 'Which cover is yours?' })).toBeHidden();
+  await page.getByRole('button', { name: 'Add to collection' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Fjord Riders 98' })).toBeVisible();
+  await expect(page.getByText('Lantern Tactics is in your collection')).toBeVisible();
+  const { items } = await (await request.get('/api/items')).json();
+  expect(items[0].details.edition).toBe('Gold Edition');
+  const cover = await request.get(`/api/pictures/${items[0].picture.id}-s.webp`);
+  expect(cover.headers()['content-type']).toBe('image/webp');
+});
+
+test('everything that is ready is kept with one press, and that can be undone', async ({ page, request }) => {
+  await enter(request, ['Sky Harbour', 'Slow Machinery', 'Lantern Tactics']);
+  await page.goto('/queue');
+  await page.getByRole('button', { name: 'Add all 2 to the collection' }).click();
+  await expect(page.getByText('2 items added to your collection')).toBeVisible();
+  await expect(page.locator('.row')).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.row')).toHaveCount(3);
+  await page.getByRole('link', { name: 'Collection' }).click();
+  await expect(page.getByRole('heading', { name: 'Your collection starts here' })).toBeVisible();
+});
+
+test('what is not found can be filled in by hand', async ({ page, request }) => {
+  await enter(request, ['Unknown Harbour']);
+  await page.goto('/queue');
+  await row(page, 'Not found').getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Nothing was found for Unknown Harbour.' })).toBeVisible();
+  await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Game' }).click();
+  await page.getByLabel('Platform').fill('play');
+  await page.getByRole('button', { name: 'PlayStation 3' }).click();
+  await page.getByLabel('Released').fill('5/2009');
+  await page.getByLabel('Genre').fill('Puzzle, Party');
+  await page.getByRole('button', { name: 'Add to collection' }).click();
+
+  await expect(page.getByText('Unknown Harbour is in your collection')).toBeVisible();
+  const { items } = await (await request.get('/api/items')).json();
+  expect(items[0]).toMatchObject({ kind: 'game', details: { platform: 'PlayStation 3', releaseDate: '2009-05', genre: ['Puzzle', 'Party'] } });
+});
+
+test('codes can be typed and pasted, and a typing error is pointed out', async ({ page }) => {
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Type' }).click();
+  await page.getByLabel(/^Barcode/).fill('9520000101016');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await expect(page.getByText('This is not a valid barcode. Check the digits.')).toBeVisible();
+
+  await page.getByLabel(/^Barcode/).fill(`${find('Orbit Janitor').barcode}\n${find('Tumble Town Deluxe').barcode}\n\nPaper Kingdom Zero`);
+  await page.getByRole('button', { name: 'Look up 3' }).click();
+  await page.goto('/queue');
+  await expect(row(page, 'Orbit Janitor')).toBeVisible();
+  await expect(row(page, 'Tumble Town Deluxe')).toBeVisible();
+  await expect(row(page, 'Paper Kingdom Zero')).toContainText('Game Boy Advance');
+});
+
+test('without a camera, a photo of a barcode is read, also when it lies askew', async ({ page, context }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
+  await page.goto('/scan');
+  await expect(page.getByText('This device has no camera.')).toBeVisible();
+  for (const [title, turn] of [['Moss & Ember', 93], ['Orbit Janitor', 40]]) {
+    const { barcode } = find(title);
+    await page.getByLabel('Take a photo of the barcode').setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await photographBarcode(context, barcode, turn) });
+    await expect(page.locator('.scans')).toContainText(title);
+  }
+});
+
+test('details of the shelf go along with everything that is scanned', async ({ page, request }) => {
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Shelf' }).click();
+  await page.getByLabel('Location').fill('Attic');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.length).toBeGreaterThan(0);
+  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.at(-1).copy.location).toBe('Attic');
+});
+
+test('a hand scanner works on any screen', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Your collection starts here' })).toBeVisible();
+  await page.keyboard.type(find('Deep Signal Nine').barcode, { delay: 4 });
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(`${find('Deep Signal Nine').barcode}: In the queue`)).toBeVisible();
+  await page.getByRole('link', { name: 'Queue' }).click();
+  await expect(row(page, 'Deep Signal Nine')).toBeVisible();
+});
+
+test('the collection is searched, filtered and sorted', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour', 'Night Ferry Express', 'The Lamp at Grey Point', 'Harbour Lamps']);
+  await page.goto('/');
+  const shelf = page.getByRole('list', { name: 'Collection' });
+  await expect(shelf.getByRole('listitem')).toHaveCount(4);
+
+  await page.getByRole('searchbox').fill('harb');
+  await expect(shelf.getByRole('listitem')).toHaveText([/Harbour Lamps/, /Sky Harbour/]);
+  await page.getByRole('button', { name: 'Clear the search' }).click();
+  await page.getByLabel('Sort by').selectOption('Title');
+  await expect(shelf.getByRole('listitem')).toHaveText([/Harbour Lamps/, /The Lamp at Grey Point/, /Night Ferry Express/, /Sky Harbour/]);
+
+  await page.getByRole('button', { name: /^Games/ }).click();
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByRole('button', { name: 'GameCube 1' }).click();
+  await page.getByRole('button', { name: 'Show 1 item' }).click();
+  await expect(shelf.getByRole('listitem')).toHaveText([/Night Ferry Express/]);
+});
+
+test('a change is there at once, also on another device', async ({ page, context, request }) => {
+  await keep(request, ['Sky Harbour']);
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.getByRole('link', { name: /Sky Harbour/ }).click();
+
+  await page.goto('/');
+  await page.getByRole('link', { name: /Sky Harbour/ }).click();
+  await page.getByRole('button', { name: 'Loose' }).click();
+  await page.getByRole('button', { name: '4 of 5' }).click();
+  await page.getByLabel('Location').fill('Living room');
+  await page.getByLabel('Location').press('Enter');
+  await expect(other.getByRole('button', { name: 'Loose' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(other.getByRole('button', { name: '4 of 5' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(other.getByLabel('Location')).toHaveValue('Living room');
+
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Sky Harbour II');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(other.getByRole('heading', { name: 'Sky Harbour II' })).toBeVisible();
+  await other.close();
+});
+
+test('one\'s own photo becomes the cover, and an item is deleted after a question', async ({ page, request }) => {
+  await keep(request, ['Contoso Controller Pro']);
+  await page.goto('/');
+  await page.getByRole('link', { name: /Contoso Controller Pro/ }).click();
+  const before = await page.locator('.stage img').getAttribute('src');
+  await page.getByRole('button', { name: 'Change the cover' }).click();
+  await page.getByLabel('Choose a picture').setInputFiles(fileURLToPath(new URL('./sample/covers/slow-machinery.webp', import.meta.url)));
+  await expect(page.locator('.stage img')).not.toHaveAttribute('src', before);
+
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('heading', { name: 'Delete Contoso Controller Pro?' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('heading', { name: 'Your collection starts here' })).toBeVisible();
+});
+
+test('without a connection the collection opens and scanning goes on', async ({ page, context, request }) => {
+  await keep(request, ['Sky Harbour', 'Moss & Ember']);
+  await page.goto('/');
+  await expect(page.locator('.shelf li')).toHaveCount(2);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await expect.poll(() => page.locator('.shelf img').evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0))).toBe(true);
+  await page.waitForTimeout(600);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByText('No connection. This is what the device remembers.')).toBeVisible();
+  await expect(page.locator('.shelf li')).toHaveCount(2);
+  expect(await page.locator('.shelf img').evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true);
+  await page.goto('/queue');
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Type' }).click();
+  await page.getByLabel(/^Barcode/).fill(find('Orbit Janitor').barcode);
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await page.goto('/queue');
+  await expect(row(page, find('Orbit Janitor').barcode)).toContainText('Waiting for a connection');
+
+  await context.setOffline(false);
+  await expect(row(page, 'Orbit Janitor')).toContainText('SNES', { timeout: 15_000 });
+});
+
+test('no screen is wider than the phone, however long the texts are', async ({ page, request }) => {
+  await keep(request, ['A Field Guide to Quiet Clouds']);
+  await enter(request, ['Lantern Tactics', 'Fjord Riders 98', 'A title without a single space:'.replaceAll(' ', '-').repeat(4)]);
+  const { items } = await (await request.get('/api/items')).json();
+  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.every(({ state }) => state === 'check' || state === 'notFound')).toBe(true);
+  const { entries } = await (await request.get('/api/queue')).json();
+  await request.patch(`/api/items/${items[0].id}`, { data: { title: 'Clouds'.repeat(20), copy: { location: 'Attic'.repeat(20), tags: ['one', 'Two words'.repeat(9)], notes: 'x'.repeat(300) } } });
+  for (const path of ['/', `/items/${items[0].id}`, '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings']) {
+    await page.goto(path);
+    await page.locator('main').waitFor({ state: 'attached' });
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);
+  }
+});
+
+test('the queue says why it waits, and goes on by itself', async ({ page, request, standIn }) => {
+  await standIn({ mode: 'maximumReached' });
+  await enter(request, ['Sky Harbour']);
+  await page.goto('/queue');
+  await expect(page.getByText('CretProduct reached its maximum for today.')).toBeVisible();
+  await standIn({ mode: 'normal' });
+  await page.getByRole('button', { name: 'Try now' }).click();
+  await expect(row(page, 'Sky Harbour')).toContainText('PlayStation 2');
+  await expect(page.getByText('CretProduct reached its maximum for today.')).toBeHidden();
+});
+
+test('the app speaks Dutch, and the data can be taken along', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour']);
+  await page.goto('/settings');
+  await expect(page.getByText('Connected to CretProduct 0.2.0')).toBeVisible();
+  await page.getByRole('button', { name: 'Nederlands' }).click();
+  await expect(page.getByRole('heading', { name: 'Instellingen' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Tabel (CSV)' }).click();
+  expect((await download).suggestedFilename()).toBe('collection.csv');
+});

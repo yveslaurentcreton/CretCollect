@@ -1,0 +1,134 @@
+/* The look of the site: Starlight in CretCollect's colours.
+   The colours are those of the product's own screens, read from their file, so
+   both follow one definition. Its light and dark side follow the
+   `color-scheme` that Starlight sets. */
+@import "../../../src/CretCollect.Web/src/styles/tokens.css";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/source-sans-3";
+
+:root {
+  /* Text, from strongest to faintest; gray-4 is for lines only. */
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--ink);
+  --sl-color-gray-3: var(--quiet);
+  --sl-color-gray-4: var(--line-strong);
+  /* Lines and surfaces. */
+  --sl-color-gray-5: var(--line-strong);
+  --sl-color-gray-6: var(--sunken);
+  --sl-color-gray-7: var(--ground);
+  --sl-color-black: var(--surface);
+  /* The one accent. */
+  --sl-color-accent-low: var(--accent-soft);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--accent);
+
+  --sl-color-text: var(--ink);
+  --sl-color-text-accent: var(--accent);
+  --sl-color-text-invert: var(--accent-ink);
+  --sl-color-bg: var(--surface);
+  --sl-color-bg-nav: var(--ground);
+  --sl-color-bg-sidebar: var(--ground);
+  --sl-color-bg-inline-code: var(--sunken);
+  --sl-color-bg-accent: var(--accent);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-shade: var(--line);
+  --sl-color-backdrop-overlay: color-mix(in srgb, var(--ink) 45%, transparent);
+
+  --sl-font: "Source Sans 3 Variable", sans-serif;
+  --sl-font-mono: var(--code);
+  --site-font-heading: "Manrope Variable", sans-serif;
+  --sl-content-width: 49rem;
+}
+
+::selection {
+  color: var(--ink);
+  background: var(--accent-line);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Headings and the site's name */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--site-font-heading);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+h3,
+h4,
+h5,
+h6 {
+  letter-spacing: -0.02em;
+}
+.site-title {
+  gap: 0.6rem;
+  color: var(--ink);
+  font-family: var(--site-font-heading);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.site-title img {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* Navigation: the current page as a tinted row with a bar, not a filled block */
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 2px 0 var(--accent);
+}
+.sidebar-content a:not([aria-current="page"]):hover {
+  background: var(--sunken);
+}
+
+/* Text */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  text-underline-offset: 0.2em;
+}
+.sl-markdown-content :is(h2, h3):not(:where(.not-content *)) {
+  margin-top: 2.5rem;
+}
+.sl-markdown-content table:not(:where(.not-content *)) {
+  font-size: var(--sl-text-sm);
+}
+
+/* Actions */
+.sl-link-button {
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+.sl-link-button.primary,
+.sl-link-button.primary:hover {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--accent-ink);
+}
+.sl-link-button.primary:hover {
+  filter: brightness(1.06);
+}
+.sl-link-button.minimal:hover {
+  color: var(--accent);
+}
+
+/* No motion for a reader who asked for less of it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

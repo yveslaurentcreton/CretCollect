@@ -1,0 +1,269 @@
+{
+  "kinds": [
+    { "key": "game", "name": { "en": "Game", "nl": "Game" }, "plural": { "en": "Games", "nl": "Games" } },
+    { "key": "film", "name": { "en": "Film or series", "nl": "Film of serie" }, "plural": { "en": "Films", "nl": "Films" } },
+    { "key": "music", "name": { "en": "Album", "nl": "Album" }, "plural": { "en": "Music", "nl": "Muziek" } },
+    { "key": "book", "name": { "en": "Book", "nl": "Boek" }, "plural": { "en": "Books", "nl": "Boeken" } },
+    { "key": "other", "name": { "en": "Something else", "nl": "Iets anders" }, "plural": { "en": "Other", "nl": "Overig" } }
+  ],
+  "details": [
+    {
+      "key": "platform", "kinds": ["game"], "form": "text", "filter": true, "telling": true,
+      "name": { "en": "Platform", "nl": "Platform" },
+      "suggestions": [
+        "PlayStation", "PlayStation 2", "PlayStation 3", "PlayStation 4", "PlayStation 5", "PSP", "PS Vita",
+        "Xbox", "Xbox 360", "Xbox One", "Xbox Series X|S",
+        "Nintendo Switch", "Nintendo Switch 2", "Wii", "Wii U", "GameCube", "Nintendo 64", "SNES", "NES",
+        "Game Boy", "Game Boy Color", "Game Boy Advance", "Nintendo DS", "Nintendo 3DS", "Virtual Boy",
+        "Master System", "Mega Drive", "Mega-CD", "32X", "Game Gear", "Saturn", "Dreamcast",
+        "PC", "Commodore 64", "Amiga", "Amstrad CPC", "Atari ST", "MSX", "ZX Spectrum",
+        "Atari 2600", "Atari 7800", "Atari Jaguar", "Atari Lynx", "Neo Geo", "Neo Geo Pocket Color", "PC Engine", "3DO", "CD-i", "WonderSwan"
+      ]
+    },
+    {
+      "key": "artist", "kinds": ["music"], "form": "text", "filter": true,
+      "name": { "en": "Artist", "nl": "Artiest" }
+    },
+    {
+      "key": "author", "kinds": ["book"], "form": "list", "filter": true,
+      "name": { "en": "Author", "nl": "Auteur" }
+    },
+    {
+      "key": "series", "kinds": ["book"], "form": "text", "filter": true,
+      "name": { "en": "Series", "nl": "Reeks" }
+    },
+    {
+      "key": "volume", "kinds": ["book"], "form": "text",
+      "name": { "en": "Volume", "nl": "Deel" }
+    },
+    {
+      "key": "brand", "kinds": ["other"], "form": "text", "filter": true,
+      "name": { "en": "Brand", "nl": "Merk" }
+    },
+    {
+      "key": "medium", "kinds": ["film"], "form": "text", "filter": true, "telling": true,
+      "name": { "en": "Format", "nl": "Drager" },
+      "suggestions": ["DVD", "Blu-ray", "4K Ultra HD", "Blu-ray 3D", "HD DVD", "UMD", "VHS", "LaserDisc", "Video CD"]
+    },
+    {
+      "key": "medium", "kinds": ["music"], "form": "text", "filter": true, "telling": true,
+      "name": { "en": "Format", "nl": "Drager" },
+      "suggestions": ["CD", "LP", "10-inch record", "7-inch single", "12-inch single", "CD single", "Cassette", "SACD", "MiniDisc", "Blu-ray Audio", "DVD-Audio"]
+    },
+    {
+      "key": "binding", "kinds": ["book"], "form": "text", "filter": true, "telling": true,
+      "name": { "en": "Binding", "nl": "Uitvoering" },
+      "suggestions": ["Paperback", "Hardcover", "Mass-market paperback", "Board book", "Spiral-bound", "Leather-bound", "Box set"]
+    },
+    {
+      "key": "season", "kinds": ["film"], "form": "text",
+      "name": { "en": "Season", "nl": "Seizoen" }
+    },
+    {
+      "key": "region", "kinds": ["game"], "form": "text", "filter": true, "telling": true,
+      "name": { "en": "Region", "nl": "Regio" },
+      "suggestions": ["PAL", "NTSC-U", "NTSC-J"]
+    },
+    {
+      "key": "edition", "kinds": ["game", "film", "music", "book", "other"], "form": "text", "telling": true,
+      "name": { "en": "Edition", "nl": "Uitgave" }
+    },
+    {
+      "key": "boxLanguage", "kinds": ["game"], "form": "text", "filter": true, "telling": true,
+      "name": { "en": "Box language", "nl": "Taal van de doos" },
+      "suggestions": ["Several languages", "English", "Dutch", "French", "German", "Spanish", "Italian", "Portuguese", "Nordic", "Polish", "Russian", "Japanese"]
+    },
+    {
+      "key": "language", "kinds": ["book"], "form": "text", "filter": true, "telling": true,
+      "name": { "en": "Language", "nl": "Taal" },
+      "suggestions": ["English", "Dutch", "French", "German", "Spanish", "Italian", "Portuguese", "Swedish", "Danish", "Norwegian", "Finnish", "Polish", "Russian", "Japanese"]
+    },
+    {
+      "key": "genre", "kinds": ["game", "film", "music", "book"], "form": "list", "filter": true,
+      "name": { "en": "Genre", "nl": "Genre" }
+    },
+    {
+      "key": "director", "kinds": ["film"], "form": "list", "filter": true,
+      "name": { "en": "Director", "nl": "Regisseur" }
+    },
+    {
+      "key": "actors", "kinds": ["film"], "form": "list",
+      "name": { "en": "Actors", "nl": "Acteurs" }
+    },
+    {
+      "key": "developer", "kinds": ["game"], "form": "text",
+      "name": { "en": "Developer", "nl": "Ontwikkelaar" }
+    },
+    {
+      "key": "publisher", "kinds": ["game", "book"], "form": "text",
+      "name": { "en": "Publisher", "nl": "Uitgever" }
+    },
+    {
+      "key": "studio", "kinds": ["film"], "form": "text",
+      "name": { "en": "Studio", "nl": "Studio" }
+    },
+    {
+      "key": "label", "kinds": ["music"], "form": "text",
+      "name": { "en": "Label", "nl": "Label" }
+    },
+    {
+      "key": "releaseDate", "kinds": ["game", "film", "music", "book", "other"], "form": "date",
+      "name": { "en": "Released", "nl": "Uitgebracht" }
+    },
+    {
+      "key": "firstReleased", "kinds": ["film", "music", "book"], "form": "date",
+      "name": { "en": "First released", "nl": "Eerst uitgebracht" }
+    },
+    {
+      "key": "originalTitle", "kinds": ["film", "book"], "form": "text",
+      "name": { "en": "Original title", "nl": "Oorspronkelijke titel" }
+    },
+    {
+      "key": "runtime", "kinds": ["film", "music"], "form": "number", "unit": "min",
+      "name": { "en": "Running time", "nl": "Speelduur" }
+    },
+    {
+      "key": "pages", "kinds": ["book"], "form": "number",
+      "name": { "en": "Pages", "nl": "Pagina's" }
+    },
+    {
+      "key": "discs", "kinds": ["film", "music"], "form": "number",
+      "name": { "en": "Discs", "nl": "Discs" }
+    },
+    {
+      "key": "tracks", "kinds": ["music"], "form": "number",
+      "name": { "en": "Tracks", "nl": "Nummers" }
+    },
+    {
+      "key": "audioLanguages", "kinds": ["film"], "form": "list",
+      "name": { "en": "Spoken languages", "nl": "Gesproken talen" }
+    },
+    {
+      "key": "subtitles", "kinds": ["film"], "form": "list",
+      "name": { "en": "Subtitles", "nl": "Ondertitels" }
+    },
+    {
+      "key": "regionCode", "kinds": ["film"], "form": "text",
+      "name": { "en": "Region code", "nl": "Regiocode" },
+      "suggestions": ["2", "B", "Region free", "1", "A"]
+    },
+    {
+      "key": "ageRating", "kinds": ["game", "film"], "form": "text",
+      "name": { "en": "Age rating", "nl": "Leeftijd" }
+    },
+    {
+      "key": "code", "kinds": ["game"], "form": "text",
+      "name": { "en": "Code on disc or cartridge", "nl": "Code op disc of cartridge" }
+    },
+    {
+      "key": "code", "kinds": ["music"], "form": "text",
+      "name": { "en": "Catalogue number", "nl": "Catalogusnummer" }
+    },
+    {
+      "key": "code", "kinds": ["other"], "form": "text",
+      "name": { "en": "Type number", "nl": "Typenummer" }
+    }
+  ],
+  "copy": [
+    {
+      "key": "completeness", "kinds": ["game", "other"], "form": "choice", "filter": true,
+      "name": { "en": "Completeness", "nl": "Volledigheid" },
+      "choices": [
+        { "key": "loose", "name": { "en": "Loose", "nl": "Los" } },
+        { "key": "boxed", "name": { "en": "With box", "nl": "Met doos" } },
+        { "key": "complete", "name": { "en": "Complete", "nl": "Compleet" } },
+        { "key": "sealed", "name": { "en": "Sealed", "nl": "Geseald" } }
+      ]
+    },
+    {
+      "key": "completeness", "kinds": ["film", "music"], "form": "choice", "filter": true,
+      "name": { "en": "Completeness", "nl": "Volledigheid" },
+      "choices": [
+        { "key": "loose", "name": { "en": "Loose", "nl": "Los" } },
+        { "key": "complete", "name": { "en": "Complete", "nl": "Compleet" } },
+        { "key": "sealed", "name": { "en": "Sealed", "nl": "Geseald" } }
+      ]
+    },
+    {
+      "key": "condition", "kinds": ["game", "film", "music", "book", "other"], "form": "choice", "filter": true,
+      "name": { "en": "Condition", "nl": "Staat" },
+      "choices": [
+        { "key": "mint", "name": { "en": "As new", "nl": "Als nieuw" } },
+        { "key": "veryGood", "name": { "en": "Very good", "nl": "Zeer goed" } },
+        { "key": "good", "name": { "en": "Good", "nl": "Goed" } },
+        { "key": "fair", "name": { "en": "Fair", "nl": "Redelijk" } },
+        { "key": "poor", "name": { "en": "Poor", "nl": "Slecht" } }
+      ]
+    },
+    {
+      "key": "location", "kinds": ["game", "film", "music", "book", "other"], "form": "text", "filter": true,
+      "name": { "en": "Location", "nl": "Plaats" }
+    },
+    {
+      "key": "progress", "kinds": ["game"], "form": "choice", "filter": true,
+      "name": { "en": "Played", "nl": "Gespeeld" },
+      "choices": [
+        { "key": "todo", "name": { "en": "To play", "nl": "Nog te spelen" } },
+        { "key": "busy", "name": { "en": "Playing", "nl": "Bezig" } },
+        { "key": "done", "name": { "en": "Finished", "nl": "Uitgespeeld" } },
+        { "key": "stopped", "name": { "en": "Stopped", "nl": "Gestopt" } }
+      ]
+    },
+    {
+      "key": "progress", "kinds": ["film"], "form": "choice", "filter": true,
+      "name": { "en": "Watched", "nl": "Gezien" },
+      "choices": [
+        { "key": "todo", "name": { "en": "To watch", "nl": "Nog te zien" } },
+        { "key": "busy", "name": { "en": "Watching", "nl": "Bezig" } },
+        { "key": "done", "name": { "en": "Watched", "nl": "Gezien" } },
+        { "key": "stopped", "name": { "en": "Stopped", "nl": "Gestopt" } }
+      ]
+    },
+    {
+      "key": "progress", "kinds": ["book"], "form": "choice", "filter": true,
+      "name": { "en": "Read", "nl": "Gelezen" },
+      "choices": [
+        { "key": "todo", "name": { "en": "To read", "nl": "Nog te lezen" } },
+        { "key": "busy", "name": { "en": "Reading", "nl": "Bezig" } },
+        { "key": "done", "name": { "en": "Read", "nl": "Gelezen" } },
+        { "key": "stopped", "name": { "en": "Stopped", "nl": "Gestopt" } }
+      ]
+    },
+    {
+      "key": "finishedOn", "kinds": ["game"], "form": "date",
+      "name": { "en": "Finished on", "nl": "Uitgespeeld op" }
+    },
+    {
+      "key": "finishedOn", "kinds": ["film"], "form": "date",
+      "name": { "en": "Watched on", "nl": "Gezien op" }
+    },
+    {
+      "key": "finishedOn", "kinds": ["book"], "form": "date",
+      "name": { "en": "Read on", "nl": "Gelezen op" }
+    },
+    {
+      "key": "rating", "kinds": ["game", "film", "music", "book", "other"], "form": "rating",
+      "name": { "en": "My rating", "nl": "Mijn score" }
+    },
+    {
+      "key": "boughtOn", "kinds": ["game", "film", "music", "book", "other"], "form": "date",
+      "name": { "en": "Bought on", "nl": "Gekocht op" }
+    },
+    {
+      "key": "price", "kinds": ["game", "film", "music", "book", "other"], "form": "price",
+      "name": { "en": "Price paid", "nl": "Betaalde prijs" }
+    },
+    {
+      "key": "boughtAt", "kinds": ["game", "film", "music", "book", "other"], "form": "text",
+      "name": { "en": "Bought at", "nl": "Gekocht bij" }
+    },
+    {
+      "key": "tags", "kinds": ["game", "film", "music", "book", "other"], "form": "list", "filter": true,
+      "name": { "en": "Tags", "nl": "Labels" }
+    },
+    {
+      "key": "notes", "kinds": ["game", "film", "music", "book", "other"], "form": "longText",
+      "name": { "en": "Notes", "nl": "Notities" }
+    }
+  ]
+}

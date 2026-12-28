@@ -1,0 +1,29 @@
+# Laid over the compose example by the end-to-end run: the image under test, never pulled, in containers and on ports of
+# its own, so a CretCollect on 8080 is left alone. A stand-in answers in the place of CretProduct.
+services:
+  cretcollect:
+    image: ${CRETCOLLECT_IMAGE:-cretcollect:e2e}
+    container_name: ${CRETCOLLECT_E2E_NAME:-cretcollect-e2e}
+    pull_policy: never
+    ports: !override
+      - "127.0.0.1:${CRETCOLLECT_E2E_PORT:-18280}:8080"
+    healthcheck:
+      start_period: 30s
+      start_interval: 1s
+
+  cretproduct:
+    image: node:24.22.0-trixie-slim
+    container_name: ${CRETCOLLECT_E2E_NAME:-cretcollect-e2e}-stand-in
+    command: ["node", "/tests/stand-in-cretproduct.mjs"]
+    ports: !override
+      - "127.0.0.1:${CRETCOLLECT_E2E_STAND_IN_PORT:-18281}:8080"
+    environment: !override
+      HOST: 0.0.0.0
+      PORT: "8080"
+      DELAY: "300"
+    volumes: !override
+      # Relative to the compose example, the first of the two files.
+      - ./tests/CretCollect.EndToEnd:/tests:ro
+    init: true
+    # It only reads the files of the tests, which may belong to another user.
+    cap_drop: !reset []

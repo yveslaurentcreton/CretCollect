@@ -1,0 +1,179 @@
+import { api, ApiError, type Code, type Entry, type FieldValue, type Item, type ItemInput, type Kind } from './api';
+import { readBarcode, isBook } from './barcode';
+import { createId } from './id';
+import { preferences } from './preferences';
+import { dropItem, getState, putEntry, putItem } from './store/store';
+import { enter, keepCollection } from './store/sync';
+import { languageOf, textsIn } from './texts';
+import { hideToast, showToast } from './toasts';
+
+// What a user can do, with what the screens show meanwhile. A change is shown at once, and taken back when it fails.
+
+const texts = () => textsIn(languageOf(preferences()));
+
+function tellProblem(error: unknown): void {
+  if (!(error instanceof ApiError)) {
+    throw error;
+  }
+
+  showToast({ text: error.isConnection ? texts().noConnection : texts().notSaved, isProblem: true });
+}
+
+export function enterCode(text: string, kind: Kind | null): Code {
+  const barcode = readBarcode(text);
+  const code = { id: createId(), text: text.trim(), kind: barcode !== null && isBook(barcode) ? 'book' : kind, copy: preferences().scanCopy } satisfies Code;
+  enter([code]);
+  return code;
+}
+
+export function enterCodes(lines: string[], kind: Kind | null): void {
+  enter(lines.map((text) => ({ id: createId(), text, kind, copy: preferences().scanCopy })));
+}
+
+export async function changeItem(item: Item, change: ItemInput): Promise<boolean> {
+  putItem(preview(item, change));
+  try {
+    putItem(await api.changeItem(item.id, change));
+    keepCollection();
+    return true;
+  } catch (error) {
+    putItem(item);
+    tellProblem(error);
+    return false;
+  }
+}
+
+const merge = (values: Item['copy'], change: Record<string, FieldValue | null> | undefined): Item['copy'] =>
+  Object.fromEntries(Object.entries({ ...values, ...change }).filter((entry): entry is [string, FieldValue] => entry[1] !== null && entry[1] !== ''));
+
+const preview = (item: Item, change: ItemInput): Item => ({
+  ...item,
+  kind: change.kind ?? item.kind,
+  title: change.title ?? item.title,
+  picture: change.pictureId === '' ? null : item.picture,
+  details: merge(item.details, change.details),
+  copy: merge(item.copy, change.copy),
+});
+
+export async function deleteItem(item: Item): Promise<boolean> {
+  try {
+    await api.deleteItem(item.id);
+    dropItem(item.id);
+    keepCollection();
+    showToast({ text: texts().deleted(item.title) });
+    return true;
+  } catch (error) {
+    tellProblem(error);
+    return false;
+  }
+}
+
+const undoOf = (ids: string[]) => ({
+  name: texts().undo,
+  run: () => {
+    hideToast();
+    Promise.all(ids.map((id) => api.restoreEntry(id)))
+      .then((entries) => {
+        entries.forEach(putEntry);
+      })
+      .catch(tellProblem);
+  },
+});
+
+// Taken out of the queue at once: the next one is there before the service answers.
+const without = (entry: Entry, state: 'kept' | 'removed'): Entry => ({ ...entry, state });
+
+export async function keepEntry(entry: Entry, input: ItemInput): Promise<Item | ApiError> {
+  putEntry(without(entry, 'kept'));
+  try {
+    const item = await api.keep(entry.id, input);
+    putItem(item);
+    keepCollection();
+    showToast({ text: texts().kept(item.title), action: undoOf([entry.id]) });
+    return item;
+  } catch (error) {
+    putEntry(entry);
+    if (error instanceof ApiError && !error.isConnection) {
+      return error;
+    }
+
+    tellProblem(error);
+    return error as ApiError;
+  }
+}
+
+export async function keepReady(entries: Entry[]): Promise<void> {
+  entries.forEach((entry) => putEntry(without(entry, 'kept')));
+  try {
+    const items = await api.keepReady(entries.map(({ id }) => id));
+    items.forEach(putItem);
+    keepCollection();
+    showToast({ text: texts().keptMany(items.length), action: undoOf(entries.map(({ id }) => id)) });
+  } catch (error) {
+    entries.forEach(putEntry);
+    tellProblem(error);
+  }
+}
+
+export async function removeEntry(entry: Entry): Promise<void> {
+  putEntry(without(entry, 'removed'));
+  try {
+    await api.removeEntry(entry.id);
+    showToast({ text: texts().removed, action: undoOf([entry.id]) });
+  } catch (error) {
+    putEntry(entry);
+    tellProblem(error);
+  }
+}
+
+export const chooseVersion = (entry: Entry, query: string) => changeEntry(() => api.chooseVersion(entry.id, query));
+export const searchAgain = (entry: Entry, kind: Kind | null) => changeEntry(() => api.searchAgain(entry.id, kind));
+export const resumeQueue = () => api.resume().catch(tellProblem);
+
+async function changeEntry(ask: () => Promise<Entry>): Promise<void> {
+  try {
+    putEntry(await ask());
+  } catch (error) {
+    tellProblem(error);
+  }
+}
+
+export async function addItem(input: ItemInput): Promise<Item | ApiError> {
+  try {
+    const item = await api.addItem(input);
+    putItem(item);
+    keepCollection();
+    showToast({ text: texts().kept(item.title) });
+    return item;
+  } catch (error) {
+    if (error instanceof ApiError && !error.isConnection) {
+      return error;
+    }
+
+    tellProblem(error);
+    return error as ApiError;
+  }
+}
+
+export async function addPicture(file: Blob): Promise<string | null> {
+  try {
+    return (await api.addPicture(file)).id;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 400) {
+      showToast({ text: texts().notAPicture, isProblem: true });
+      return null;
+    }
+
+    tellProblem(error);
+    return null;
+  }
+}
+
+// What the collection and the queue already have of a code.
+export function findKnown(text: string): { item: Item | undefined; queuedId: string | undefined } {
+  const barcode = readBarcode(text);
+  const isSame = (entry: { text: string; barcode?: string | null }) =>
+    barcode === null ? entry.text.toLowerCase() === text.trim().toLowerCase() : (entry.barcode ?? readBarcode(entry.text)) === barcode;
+  const { items, entries, outbox } = getState();
+  return { item: barcode === null ? undefined : items.find((item) => item.barcode === barcode), queuedId: (entries.find(isSame) ?? outbox.find(isSame))?.id };
+}

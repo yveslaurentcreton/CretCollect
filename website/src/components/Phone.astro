@@ -1,0 +1,46 @@
+---
+// A photo of the app on a phone, in the light or the dark of the site. The photos are made with things that do not exist
+// (tests/CretCollect.EndToEnd/photograph.mjs).
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  // Without a light one, the dark one stands in both.
+  dark: ImageMetadata;
+  light?: ImageMetadata;
+  alt: string;
+  // Whether it is in sight at once.
+  isFirst?: boolean;
+}
+
+const { dark, light, alt, isFirst = false } = Astro.props;
+const loading = isFirst ? "eager" : "lazy";
+---
+
+<span class="phone">
+  <img src={dark.src} width={dark.width} height={dark.height} alt={alt} loading={loading} class:list={{ "only-dark": light }} />
+  {light && <img src={light.src} width={light.width} height={light.height} alt={alt} loading={loading} class="only-light" />}
+</span>
+
+<style>
+  .phone {
+    display: block;
+    overflow: hidden;
+    border: 0.5rem solid #1c1c20;
+    border-radius: 2.25rem;
+    background: #1c1c20;
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      0 2rem 4rem -1.75rem rgb(0 0 0 / 0.55);
+  }
+  .phone img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 1.75rem;
+  }
+  /* Starlight sets the theme on the page. */
+  :global([data-theme="light"]) .only-dark,
+  :global([data-theme="dark"]) .only-light {
+    display: none;
+  }
+</style>
