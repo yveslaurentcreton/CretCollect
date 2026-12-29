@@ -1,5 +1,8 @@
+@import './fonts.css';
 @import './tokens.css';
 @import './base.css';
 @import './parts.css';
+@import './collection.css';
 @import './screens.css';
+@import './wide.css';
 @import './motion.css';

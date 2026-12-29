@@ -1,14 +1,17 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type Item, type Source } from '../api';
+import { useNeighbours } from '../collection/order';
 import { showDate } from '../dates';
 import { unsaved } from '../editing';
-import { copyOf, detailsOf, kindOf, summaryOfItem } from '../fields';
+import { copyOf, detailsOf } from '../fields';
 import { setMoving } from '../moving';
-import { Cover } from '../parts/Cover';
+import { usePaper } from '../paper';
 import { Facts } from '../parts/Facts';
 import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
-import { goBack } from '../router';
+import { Nav } from '../parts/Nav';
+import { Stage } from '../parts/Stage';
+import { turnTo, wantsCalm } from '../router';
 import { useItem, useStore } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 
@@ -24,7 +27,7 @@ export function ItemGone() {
   return isLoaded ? (
     <div className="empty">
       <p>{t.itemGone}</p>
-      <Link to="/" className="button">
+      <Link to="/" className="main">
         {t.collection}
       </Link>
     </div>
@@ -33,69 +36,114 @@ export function ItemGone() {
 
 function ItemPage({ item }: { item: Item }) {
   const t = useTexts();
+  const { before, after } = useNeighbours(item.id);
+  const [near, setNear] = useState({ of: item.id, id: item.id });
+  const page = useRef<HTMLElement>(null);
+
+  // While someone sweeps, the colour and the words follow the cover that is most in sight.
+  const slides = [before, item, after].filter((one) => one !== undefined);
+  const shown = (near.of === item.id && slides.find(({ id }) => id === near.id)) || item;
+  usePaper(shown.picture?.color);
+
+  const sweep = (step: number) => {
+    const strip = page.current?.querySelector('.strip');
+    strip?.scrollBy({ left: step * strip.clientWidth, behavior: wantsCalm() ? 'instant' : 'smooth' });
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        sweep(event.key === 'ArrowLeft' ? -1 : 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <article className="item" ref={page}>
+      <Nav above="/" name={t.collection}>
+        <EditLink item={shown}>{t.edit}</EditLink>
+      </Nav>
+      <Stage
+        slides={slides}
+        current={item}
+        onNear={({ id }) => setNear((previous) => (previous.of === item.id && previous.id === id ? previous : { of: item.id, id }))}
+        onTurn={({ id }) => {
+          setMoving(id);
+          turnTo(`/items/${id}`);
+        }}
+      />
+      <About key={shown.id} item={shown}>
+        {after && shown === item && (
+          <Link
+            to={`/items/${after.id}`}
+            className="next"
+            onLeave={() => {
+              window.scrollTo({ top: 0 });
+              sweep(1);
+              return false;
+            }}
+          >
+            <span>
+              {t.next}
+              <strong>{after.title}</strong>
+            </span>
+            <Icon name="next" />
+          </Link>
+        )}
+      </About>
+    </article>
+  );
+}
+
+function EditLink({ item, children }: { item: Item; children: ReactNode }) {
+  return (
+    <Link to={`/items/${item.id}/edit`} className="link" onLeave={() => void unsaved.delete(item.id)}>
+      {children}
+    </Link>
+  );
+}
+
+function About({ item, children }: { item: Item; children: ReactNode }) {
+  const t = useTexts();
   const language = useLanguage();
   const others = useStore((state) => state.items);
   const copies = item.barcode === null ? [] : others.filter((other) => other.barcode === item.barcode && other.id !== item.id);
-  const season = detailsOf('film').find(({ key }) => key === 'season')?.name[language] ?? '';
-  const toEdit = (content: ReactNode, className: string) => (
-    <Link to={`/items/${item.id}/edit`} className={className} onLeave={() => unsaved.delete(item.id)}>
-      {content}
-    </Link>
-  );
   return (
-    <article className="item" style={{ '--glow': item.picture?.color ?? 'transparent' } as CSSProperties}>
-      <header className="screen-top over">
-        <button type="button" className="round" aria-label={t.back} onClick={() => goBack('/')}>
-          <Icon name="back" />
-        </button>
-        {toEdit(
-          <>
-            <Icon name="edit" />
-            {t.edit}
-          </>,
-          'button',
+    <div className="about">
+      <h1>{item.title}</h1>
+      <section>
+        <h2>{t.myCopy}</h2>
+        {Object.keys(item.copy).length > 0 ? (
+          <Facts fields={copyOf(item.kind)} values={item.copy} />
+        ) : (
+          <p className="quiet-text">
+            {t.nothingAboutCopy} <EditLink item={item}>{t.fillInCopy}</EditLink>
+          </p>
         )}
-      </header>
-      <div className="stage">
-        <Cover picture={item.picture} kind={item.kind} title={item.title} size="l" alt={item.title} isMoving />
-      </div>
-      <div className="sheet-like">
-        <div className="heading">
-          <h1>{item.title}</h1>
-          <p className="summary">{summaryOfItem(item, season) || kindOf(item.kind).name[language]}</p>
-        </div>
-        <section className="about">
-          <h2>{t.myCopy}</h2>
-          {Object.keys(item.copy).length > 0 ? (
-            <Facts fields={copyOf(item.kind)} values={item.copy} />
-          ) : (
-            <p>
-              {t.nothingAboutCopy} {toEdit(t.fillInCopy, 'more')}
-            </p>
-          )}
+      </section>
+      <section>
+        <h2>{t.details}</h2>
+        <Facts fields={detailsOf(item.kind)} values={item.details} barcode={item.barcode} />
+      </section>
+      {copies.length > 0 && (
+        <section>
+          <h2>{t.otherCopies}</h2>
+          <ul className="links">
+            {copies.map((copy) => (
+              <li key={copy.id}>
+                <Link to={`/items/${copy.id}`} onLeave={() => setMoving(copy.id)}>
+                  {[copy.copy.location, showDate(copy.addedAt.slice(0, 10), language)].filter(Boolean).join(', ')}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
-        <section className="about">
-          <h2>{t.details}</h2>
-          <Facts fields={detailsOf(item.kind)} values={item.details} barcode={item.barcode} />
-        </section>
-        {copies.length > 0 && (
-          <section className="about">
-            <h2>{t.otherCopies}</h2>
-            <ul className="links">
-              {copies.map((copy) => (
-                <li key={copy.id}>
-                  <Link to={`/items/${copy.id}`} onLeave={() => setMoving(copy.id)}>
-                    {[copy.copy.location, showDate(copy.addedAt.slice(0, 10), language)].filter(Boolean).join(' · ')}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <Sources id={item.id} />
-        <p className="footnote">{t.addedOn(showDate(item.addedAt.slice(0, 10), language))}</p>
-      </div>
-    </article>
+      )}
+      <Sources id={item.id} />
+      <p className="quiet-text">{t.addedOn(showDate(item.addedAt.slice(0, 10), language))}</p>
+      {children}
+    </div>
   );
 }
 
@@ -118,7 +166,7 @@ function Sources({ id }: { id: string }) {
 export function SourceList({ sources }: { sources: Source[] }) {
   const t = useTexts();
   return sources.length === 0 ? null : (
-    <details className="about sources">
+    <details className="sources">
       <summary>
         {t.foundOn} {t.pages(sources.length)}
         <Icon name="down" />

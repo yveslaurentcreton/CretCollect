@@ -1,12 +1,10 @@
-import type { CSSProperties } from 'react';
-import { pictureUrl, type Kind, type Picture, type PictureSize } from '../api';
-import { fitInto } from './fit';
-import { Icon } from './Icon';
+import type { CSSProperties, SyntheticEvent } from 'react';
+import { pictureUrl, type Picture, type PictureSize } from '../api';
+import { blankRatio, fitInto } from './fit';
 
 interface CoverProps {
   picture: Picture | null;
-  kind: Kind;
-  // Shown instead of a picture that is not there.
+  // Shown instead of a picture that is not there. It stands beside the cover as well, so a screen reader leaves it out.
   title: string;
   size: PictureSize;
   // The shape, as width by height, where covers of all shapes have to be of one size.
@@ -17,18 +15,20 @@ interface CoverProps {
   isMoving?: boolean;
 }
 
-const blank = 0.72;
+// Without a connection a large picture may not be on the device, and then the small one below it does.
+const hide = ({ currentTarget }: SyntheticEvent<HTMLImageElement>) => {
+  currentTarget.hidden = true;
+};
 
 // The picture keeps its place in its own shape and colour until it is there, so nothing jumps. A large one shows the
 // small one meanwhile, which came along from the list.
-export function Cover({ picture, kind, title, size, frame, alt = '', isMoving = false }: CoverProps) {
-  const ratio = picture === null ? blank : picture.width / picture.height;
+export function Cover({ picture, title, size, frame, alt = '', isMoving = false }: CoverProps) {
+  const ratio = picture === null ? blankRatio : picture.width / picture.height;
   const moving: CSSProperties = isMoving ? { viewTransitionName: 'cover' } : {};
   if (picture === null) {
     return (
-      <span className="cover blank" style={{ '--ratio': frame ?? blank, ...moving } as CSSProperties}>
-        <Icon name={kind} />
-        <span>{title}</span>
+      <span className="cover blank" style={{ '--ratio': frame ?? blankRatio, ...moving } as CSSProperties}>
+        <span aria-hidden="true">{title}</span>
       </span>
     );
   }
@@ -38,7 +38,7 @@ export function Cover({ picture, kind, title, size, frame, alt = '', isMoving = 
   if (frame === undefined) {
     return (
       <span className="cover" style={{ '--ratio': ratio, backgroundColor: picture.color, ...(size === 'l' && { backgroundImage: small }), ...moving } as CSSProperties}>
-        <img {...image} loading={size === 's' ? 'lazy' : 'eager'} />
+        <img key={picture.id} {...image} loading={size === 's' ? 'lazy' : 'eager'} onError={hide} />
       </span>
     );
   }

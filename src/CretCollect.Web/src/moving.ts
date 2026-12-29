@@ -15,4 +15,6 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+export const useMoving = (): string | null => useSyncExternalStore(subscribe, () => moving);
+
 export const useIsMoving = (id: string): boolean => useSyncExternalStore(subscribe, () => moving === id);

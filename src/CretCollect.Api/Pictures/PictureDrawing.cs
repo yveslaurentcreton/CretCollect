@@ -43,13 +43,11 @@ internal sealed class PictureDrawing : IDisposable
         return encoded.ToArray();
     }
 
-    public string AverageColor()
+    public (string Telling, string Edge) FindColors()
     {
-        // In steps, because one step to a single pixel would look at a few pixels only.
-        using var small = Draw(16, 16);
+        using var small = Draw(CoverColors.Width, CoverColors.Height);
         using var pixels = SKBitmap.FromImage(small);
-        var colors = pixels.Pixels;
-        return $"#{(int)colors.Average(color => color.Red):x2}{(int)colors.Average(color => color.Green):x2}{(int)colors.Average(color => color.Blue):x2}";
+        return CoverColors.Find(pixels);
     }
 
     public void Dispose() => _image.Dispose();

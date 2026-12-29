@@ -10,6 +10,9 @@ export const anyFrame = 0.78;
 
 export const frameOf = (kind: Kind | null): number => (kind === null ? anyFrame : frames[kind]);
 
+// What stands in the place of a cover that is not there.
+export const blankRatio = 0.72;
+
 // Nobody sees that a cover is this much narrower or lower than it is, and cutting off the same would hurt its letters.
 const squeezedAtMost = 1.06;
 

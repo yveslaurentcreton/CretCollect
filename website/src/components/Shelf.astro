@@ -1,0 +1,45 @@
+---
+// The collection as spines on a shelf, over the whole width. On a narrow screen a photo of a phone takes its place.
+import phoneDark from "../assets/screens/shelf-dark.webp";
+import phoneLight from "../assets/screens/shelf-light.webp";
+import wideDark from "../assets/screens/shelf-wide-dark.webp";
+import wideLight from "../assets/screens/shelf-wide-light.webp";
+import Phone from "./Phone.astro";
+
+const alt = "Games as spines on boards, a group for each platform. One box came forward and shows its cover.";
+---
+
+<div class="shelf-photo not-content">
+  <img class="wide only-dark" src={wideDark.src} width={wideDark.width} height={wideDark.height} alt={alt} loading="lazy" />
+  <img class="wide only-light" src={wideLight.src} width={wideLight.width} height={wideLight.height} alt={alt} loading="lazy" />
+  <div class="narrow"><Phone dark={phoneDark} light={phoneLight} alt={alt} /></div>
+</div>
+
+<style>
+  .shelf-photo {
+    margin-top: 1.75rem;
+  }
+  .wide {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: 0.5rem;
+  }
+  .narrow {
+    display: none;
+  }
+  :global([data-theme="light"]) .wide.only-dark,
+  :global([data-theme="dark"]) .wide.only-light {
+    display: none;
+  }
+  @media (max-width: 50rem) {
+    .shelf-photo .wide {
+      display: none;
+    }
+    .narrow {
+      display: block;
+      width: min(100%, 20rem);
+    }
+  }
+</style>

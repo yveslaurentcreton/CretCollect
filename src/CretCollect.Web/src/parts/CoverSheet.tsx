@@ -2,8 +2,29 @@ import { useState, type ChangeEvent } from 'react';
 import { addPicture } from '../actions';
 import type { Picture } from '../api';
 import { useTexts } from '../texts';
-import { Icon } from './Icon';
+import { Cover } from './Cover';
 import { Sheet } from './Sheet';
+
+interface CoverButtonProps {
+  picture: Picture | null;
+  title: string;
+  onChoose: (picture: Picture | null) => void;
+}
+
+// The cover of what is being changed. Pressing it offers another.
+export function CoverButton({ picture, title, onChoose }: CoverButtonProps) {
+  const t = useTexts();
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="cover-button" onClick={() => setIsOpen(true)}>
+        <Cover picture={picture} title={title} size="l" isMoving />
+        <span className="link">{t.changeCover}</span>
+      </button>
+      {isOpen && <CoverSheet hasPicture={picture !== null} onChoose={onChoose} onClose={() => setIsOpen(false)} />}
+    </>
+  );
+}
 
 interface CoverSheetProps {
   hasPicture: boolean;
@@ -12,7 +33,7 @@ interface CoverSheetProps {
 }
 
 // One's own photo or file as the cover, or none.
-export function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
+function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
   const t = useTexts();
   const [isBusy, setIsBusy] = useState(false);
   const upload = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -33,12 +54,10 @@ export function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
     <Sheet title={t.changeCover} onClose={onClose}>
       <div className="menu" aria-busy={isBusy}>
         <label className="button">
-          <Icon name="camera" />
           {t.takePicture}
           <input type="file" accept="image/*" capture="environment" disabled={isBusy} onChange={(event) => void upload(event)} />
         </label>
         <label className="button">
-          <Icon name="picture" />
           {t.choosePicture}
           <input type="file" accept="image/*" disabled={isBusy} onChange={(event) => void upload(event)} />
         </label>
@@ -52,7 +71,6 @@ export function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
               onClose();
             }}
           >
-            <Icon name="remove" />
             {t.removeCover}
           </button>
         )}

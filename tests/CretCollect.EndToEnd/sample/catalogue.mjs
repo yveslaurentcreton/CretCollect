@@ -136,3 +136,13 @@ export const catalogue = [
 ];
 
 export const find = (title) => catalogue.find((entry) => entry.title === title);
+
+// More games, to fill a shelf in a photo. Only their spines are seen, so two colours are enough for their covers.
+export const fillers = {
+  PlayStation: { 'Tin Rocket Diary': ['#e9e4d8', '#a3271c'], 'Kettle and Crown': ['#23395b', '#e8e4da'], 'Moth Parade': ['#15151a', '#d9b44a'], 'The Button Thief': ['#a8321f', '#f5e9d0'], 'Wool and Thunder': ['#e2dccb', '#3a5a40'], 'Snowglobe Saga': ['#5b8fb0', '#ffffff'] },
+  'PlayStation 2': { 'Amber Circuit': ['#d99a2b', '#241703'], 'Quiet Kite Club': ['#f2f0ea', '#1f6f78'], 'Marmalade Engine': ['#c9531f', '#fff1dc'], 'Cardboard Comet': ['#1c2541', '#f0c84b'], 'Dune Librarian': ['#b98d5a', '#2a1a0c'], 'Otter Express': ['#255957', '#eef4ed'], 'Rainy Day Racers': ['#7c98a8', '#111820'], 'Violet Turbine': ['#4b2e63', '#f0d7ff'], 'Salt Road Story': ['#efe9dd', '#7a1f2b'] },
+  'PlayStation 3': { 'Glass Canyon': ['#2b4c7e', '#dfe9f5'], 'Seven Small Suns': ['#e8b23a', '#3b1d06'], 'The Quiet Reactor': ['#17181c', '#89d185'], 'Copper Owl': ['#7a3b1d', '#f7d9b0'], 'Harvest of Wires': ['#d7dbd2', '#30503a'], 'Midnight Cartographers': ['#0f1a2b', '#a9c7ff'], 'Stone Soup Arena': ['#8c8a80', '#1a1a17'], 'Penguin Postmaster': ['#f5f5f2', '#1b4f9c'], 'Gravel and Glory': ['#9b2c1c', '#ffe6cf'] },
+  'PlayStation 4': { 'Blue Door Detective': ['#1e5aa8', '#ffffff'], 'Pocket Glacier': ['#d6e8ee', '#21506b'], 'Lantern Runner': ['#191511', '#f0a63c'], 'Orchard Patrol': ['#4d7c3a', '#f4f7e6'], 'Clockwork Ferry': ['#6b2737', '#f6dfc4'], 'Far Side Florist': ['#e7b7c0', '#5a1330'], 'Ivory Engines': ['#efeadf', '#6e5328'], 'Astro Gardener': ['#113b3a', '#9fe3c1'], 'Echoes of Ember Bay': ['#c2441d', '#1c0a04'], 'Bicycle Kingdom': ['#f3d34a', '#2b2307'] },
+  Wii: { 'Tiny Harbour Master': ['#2f86b8', '#ffffff'], 'Compass Kids': ['#f7f6f1', '#c0392b'], 'Turnip Hotel': ['#7fa650', '#1d2a0e'], 'Paper Lantern Party': ['#e4572e', '#fff3e0'], 'The Last Umbrella': ['#2d2a4a', '#e0dcff'] },
+  'Nintendo Switch': { 'Marble Meadow': ['#68a357', '#10210b'], 'Little Lighthouse Diner': ['#f0efe8', '#b23a48'], 'Sunday Submarine': ['#0d5c75', '#d8f3ff'], 'Velvet Volcano': ['#8b1e3f', '#ffd9e2'], 'Cloud Baker': ['#f6d8ae', '#5b3413'], 'Rust and Raindrops': ['#5a3d2b', '#f2d0a4'] },
+};

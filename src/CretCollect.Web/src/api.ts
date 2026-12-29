@@ -8,7 +8,9 @@ export interface Picture {
   id: string;
   width: number;
   height: number;
+  // The one that tells the cover apart, and the one at its left side, where the spine begins.
   color: string;
+  edge: string;
 }
 
 export interface Item {

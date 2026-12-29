@@ -1,22 +1,22 @@
-/* The colours of CretCollect, for the app and for the documentation site. The ground is a neutral grey, as a wall in a
-   gallery: the covers bring the colour. Which side counts follows from the color-scheme of whoever uses them. */
+/* The colours of CretCollect, for the app and for the documentation site. The app is a wall in a gallery: white or nearly
+   black, and the covers bring the colour. Gold stands for one thing there: this asks something of you. Which side counts
+   follows from the color-scheme of whoever uses them. */
 :root {
-  --ground: light-dark(#f3f3f4, #101012);
-  --surface: light-dark(#ffffff, #1a1a1d);
-  --sunken: light-dark(#e9e9ec, #26262b);
-  --line: light-dark(#dedee3, #2d2d33);
-  --line-strong: light-dark(#b9b9c1, #4c4c55);
-  --ink: light-dark(#19191c, #efeff2);
-  --quiet: light-dark(#5f5f69, #a3a3ae);
+  --ground: light-dark(#ffffff, #0c0c0d);
+  --surface: light-dark(#ffffff, #141416);
+  --sunken: light-dark(#f0f0f2, #1c1c1f);
+  --line: light-dark(#dedee2, #2b2b30);
+  --line-strong: light-dark(#b9b9c0, #4b4b53);
+  --ink: light-dark(#101012, #f6f5f2);
+  --quiet: light-dark(#66666d, #9b9ba2);
+  /* For large words only. */
+  --faint: light-dark(#8f8f96, #65656c);
   --accent: light-dark(#8a5a00, #f4b83f);
   --accent-fill: #f2b134;
   --accent-ink: #221800;
   --accent-soft: light-dark(#fdf1d3, #32270e);
   --accent-line: light-dark(#e8c679, #6d5317);
   --good: light-dark(#1c6b46, #74cf9d);
-  --good-soft: light-dark(#e2f2e9, #14291f);
-  --bad: light-dark(#a42a1f, #ff978b);
-  --bad-soft: light-dark(#fbe9e7, #331815);
-  --shelf: light-dark(#cfcfd6, #34343b);
+  --bad: light-dark(#b0291d, #ffaea3);
   --code: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
 }

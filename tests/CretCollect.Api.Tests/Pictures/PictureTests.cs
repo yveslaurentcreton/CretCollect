@@ -30,7 +30,7 @@ public sealed class PictureTests
 
         // Assert
         Assert.Equal((1500, 2100), (picture["width"]!.GetValue<int>(), picture["height"]!.GetValue<int>()));
-        Assert.Equal("#008080", picture.Text("color"));
+        Assert.Equal(("#008080", "#008080"), (picture.Text("color"), picture.Text("edge")));
         Assert.Equal((420, 588), (small.Width, small.Height));
         Assert.Equal((1143, 1600), (large.Width, large.Height));
         Assert.Equal(content, original);
@@ -96,6 +96,39 @@ public sealed class PictureTests
         Assert.True((picture["width"]!.GetValue<int>(), picture["height"]!.GetValue<int>()) == (300, 400), cover);
     }
 
+    [Fact]
+    public async Task Add_ACover_GivesTheColorThatTellsItApartAndThatOfItsLeftSide()
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+        var platform = (new SKRectI(0, 0, 300, 50), SKColors.Blue);
+        var title = (new SKRectI(90, 140, 210, 200), new SKColor(0xC0, 0x20, 0x20));
+        var rating = (new SKRectI(0, 360, 40, 400), SKColors.Lime);
+
+        // Act
+        var picture = await UploadAsync(client, SamplePictures.Cover(new SKColor(0xEC, 0xE8, 0xE4), platform, title, rating));
+
+        // Assert
+        AssertNear("#c02020", picture.Text("color"));
+        AssertNear("#ece8e4", picture.Text("edge"));
+    }
+
+    [Fact]
+    public async Task Add_ACoverWithoutColor_GivesItsGrey()
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+
+        // Act
+        var picture = await UploadAsync(client, SamplePictures.Cover(SKColors.Black, (new SKRectI(150, 0, 300, 400), new SKColor(0x80, 0x80, 0x80))));
+
+        // Assert
+        AssertNear("#404040", picture.Text("color"));
+        AssertNear("#000000", picture.Text("edge"));
+    }
+
     [Theory]
     [InlineData("just text")]
     [InlineData("\u0089PNG and then nothing that follows")]
@@ -156,6 +189,14 @@ public sealed class PictureTests
         Assert.NotNull(await pictures.FindAsync(recent, Cancellation));
         Assert.Null(await pictures.FindAsync(unused, Cancellation));
         Assert.Null(pictures.FindFile($"{unused}-s.webp"));
+    }
+
+    // Where two parts of a picture meet, its colours mix a little when it is made smaller.
+    private static void AssertNear(string expected, string actual)
+    {
+        var (wanted, found) = (SKColor.Parse(expected), SKColor.Parse(actual));
+        var difference = new[] { wanted.Red - found.Red, wanted.Green - found.Green, wanted.Blue - found.Blue }.Max(Math.Abs);
+        Assert.True(difference <= 4, $"{actual} is not {expected}.");
     }
 
     private static async Task<JsonObject> UploadAsync(HttpClient client, byte[] content)

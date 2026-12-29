@@ -26,7 +26,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="website/src/assets/screens/collection-wide-dark.webp">
-    <img src="website/src/assets/screens/collection-wide-light.webp" width="820" alt="A collection of games, films, music and books, standing on shelves">
+    <img src="website/src/assets/screens/collection-wide-light.webp" width="820" alt="The covers of a collection of games, films, music and books, from edge to edge">
   </picture>
 </p>
 
@@ -34,6 +34,7 @@ Walk along a shelf with your phone and scan box after box. An AI of your choice 
 
 - **One collection for all of it.** Games, films and series, albums and books, each with [its own fields](https://yveslaurentcreton.github.io/CretCollect/fields/), and those of your copy: complete or loose, its condition, its place.
 - **An app on your phone.** On the home screen, with the camera, and [readable without a connection](https://yveslaurentcreton.github.io/CretCollect/phone/#without-a-connection).
+- **As it stands at home.** Look at the covers, at a list, or at [a shelf with the spines](https://yveslaurentcreton.github.io/CretCollect/collection/#on-the-shelf) in the proportions of the real boxes.
 - **You decide what is doubtful.** Several versions, covers or values are [there to choose from](https://yveslaurentcreton.github.io/CretCollect/queue/#when-something-is-in-doubt).
 - **Yours.** Everything is stored on your own server, with the covers. No account, no telemetry.
 

@@ -1,12 +1,11 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { changeItem, deleteItem, tellUnsaved } from '../actions';
 import { ApiError, type Item } from '../api';
 import { noChanges, unsaved, type ItemChanges } from '../editing';
 import { copyOf, detailsOf, only, withChanges } from '../fields';
-import { Cover } from '../parts/Cover';
-import { CoverSheet } from '../parts/CoverSheet';
+import { usePaper } from '../paper';
+import { CoverButton } from '../parts/CoverSheet';
 import { CopyFields, DetailFields, type ItemValues } from '../parts/Fields';
-import { Icon } from '../parts/Icon';
 import { Sheet } from '../parts/Sheet';
 import { goBack } from '../router';
 import { useItem } from '../store/store';
@@ -24,7 +23,7 @@ function Edit({ item }: { item: Item }) {
   const [changes, setChanges] = useState(unsaved.get(item.id) ?? noChanges);
   const [errors, setErrors] = useState<Readonly<Record<string, string[]>>>({});
   const [isSaving, setIsSaving] = useState(false);
-  const [open, setOpen] = useState<'cover' | 'delete' | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   useEffect(
     () => () => {
       if (unsaved.has(item.id)) {
@@ -47,6 +46,7 @@ function Edit({ item }: { item: Item }) {
     details: withChanges(item.details, changes.details),
   };
   const picture = changes.picture === undefined ? item.picture : changes.picture;
+  usePaper(picture?.color);
 
   const save = async () => {
     if (changes === noChanges) {
@@ -75,7 +75,7 @@ function Edit({ item }: { item: Item }) {
   };
 
   const remove = async () => {
-    setOpen(null);
+    setIsDeleting(false);
     unsaved.delete(item.id);
     if (await deleteItem(item)) {
       goBack('/', 2);
@@ -85,53 +85,42 @@ function Edit({ item }: { item: Item }) {
   };
 
   return (
-    <article className="item editing" style={{ '--glow': picture?.color ?? 'transparent' } as CSSProperties}>
-      <header className="screen-top over">
-        <button type="button" className="round" aria-label={t.back} onClick={() => goBack(above)}>
-          <Icon name="back" />
-        </button>
-      </header>
+    <article className="item form">
       <div className="stage">
-        <button type="button" className="cover-button" aria-label={t.changeCover} onClick={() => setOpen('cover')}>
-          <Cover picture={picture} kind={values.kind} title={values.title} size="l" alt={values.title} isMoving />
-          <Icon name="camera" />
-        </button>
+        <CoverButton picture={picture} title={values.title} onChoose={(chosen) => edit({ picture: chosen })} />
       </div>
-      <div className="sheet-like">
+      <div className="about">
         <h1 className="visually-hidden">
           {t.edit}: {item.title}
         </h1>
-        <section className="part">
+        <section>
           <h2>{t.myCopy}</h2>
           <CopyFields kind={values.kind} values={withChanges(item.copy, changes.copy)} onChange={(copy) => edit({ copy: { ...changes.copy, ...copy } })} errors={errors} isComplete />
         </section>
-        <section className="part">
+        <section>
           <h2>{t.details}</h2>
           <DetailFields values={values} onChange={({ details, ...rest }) => edit({ ...rest, details: { ...changes.details, ...details } })} errors={errors} />
         </section>
-        <button type="button" className="danger" onClick={() => setOpen('delete')}>
-          <Icon name="remove" />
+        <button type="button" className="link danger" onClick={() => setIsDeleting(true)}>
           {t.deleteFromCollection}
         </button>
       </div>
-      <footer className="bottom-actions">
+      <footer className="actions">
         <button type="button" onClick={() => goBack(above)}>
           {t.cancel}
         </button>
-        <button type="button" className="primary" disabled={values.title === '' || isSaving} onClick={() => void save()}>
-          <Icon name="check" />
+        <button type="button" className="main" disabled={values.title === '' || isSaving} onClick={() => void save()}>
           {t.save}
         </button>
       </footer>
-      {open === 'cover' && <CoverSheet hasPicture={picture !== null} onChoose={(chosen) => edit({ picture: chosen })} onClose={() => setOpen(null)} />}
-      {open === 'delete' && (
-        <Sheet title={t.deleteTitle(item.title)} onClose={() => setOpen(null)}>
+      {isDeleting && (
+        <Sheet title={t.deleteTitle(item.title)} onClose={() => setIsDeleting(false)}>
           <p>{t.deleteText}</p>
-          <footer className="sheet-actions">
+          <footer className="actions">
             <button type="button" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
               {t.cancel}
             </button>
-            <button type="button" className="danger" onClick={() => void remove()}>
+            <button type="button" className="main danger" onClick={() => void remove()}>
               {t.delete}
             </button>
           </footer>

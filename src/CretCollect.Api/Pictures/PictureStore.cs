@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Api.Pictures;
 
 // Keeps pictures as files, named after their content: the original, a small one for lists, a large one for a page of its
-// own, and a note with its size and colour.
+// own, and a note with its size and colours.
 internal sealed partial class PictureStore(IOptions<DataOptions> options)
 {
     public const int MaximumBytes = 20 * 1024 * 1024;
@@ -15,7 +15,7 @@ internal sealed partial class PictureStore(IOptions<DataOptions> options)
     private const int IdLength = 32;
 
     // A part of every id. A device keeps for good what it saw under an id, so what is drawn in another way needs another.
-    private const byte Drawing = 2;
+    private const byte Drawing = 3;
     private const string Note = ".json";
 
     private readonly string _directory = options.Value.PictureDirectory;
@@ -36,7 +36,8 @@ internal sealed partial class PictureStore(IOptions<DataOptions> options)
 
         using (drawing)
         {
-            var picture = new Picture(id, drawing.Width, drawing.Height, drawing.AverageColor());
+            var (telling, edge) = drawing.FindColors();
+            var picture = new Picture(id, drawing.Width, drawing.Height, telling, edge);
             Directory.CreateDirectory(_directory);
             await WriteAsync(id + extension, content, cancellationToken);
             await WriteAsync($"{id}-s.webp", drawing.DrawWithin(420, 600), cancellationToken);

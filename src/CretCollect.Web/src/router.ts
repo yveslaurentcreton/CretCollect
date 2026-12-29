@@ -1,4 +1,4 @@
-import { startTransition, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
 // Which screen is open stands in the address, so the back button of the phone works as everywhere.
@@ -7,9 +7,10 @@ let path = window.location.pathname;
 const listeners = new Set<() => void>();
 const scrolls = new Map<string, number>();
 
+// Draws it at once, so that the next screen is there to scroll in.
 function show(next: string): void {
   path = next;
-  listeners.forEach((listener) => listener());
+  flushSync(() => listeners.forEach((listener) => listener()));
 }
 
 function subscribe(listener: () => void): () => void {
@@ -22,23 +23,76 @@ export const usePath = (): string => useSyncExternalStore(subscribe, () => path)
 // The part of the address that says which one of a list is open: "7" in /items/7.
 export const partOf = (address: string, index: number): string | undefined => address.split('/').filter(Boolean)[index];
 
-const wantsCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const wantsCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canMove = () => 'startViewTransition' in document && !wantsCalm() && document.visibilityState === 'visible';
 
 // Draws the next screen, and lets the browser move between the two. What has the same view-transition-name in both,
 // such as a cover, moves along.
-export function change(draw: () => void, kind: 'forward' | 'back' | 'fade' = 'fade'): void {
-  if (!('startViewTransition' in document) || wantsCalm() || document.visibilityState !== 'visible') {
-    startTransition(draw);
+function change(draw: () => void): void {
+  if (!canMove()) {
+    draw();
     return;
   }
 
-  document.documentElement.dataset.move = kind;
-  const transition = document.startViewTransition(() => flushSync(draw));
+  const transition = document.startViewTransition(draw);
 
   // The movement is left out when the window changes meanwhile, as when the bar of a phone's browser slides away. The
   // next screen is there all the same.
   transition.ready.catch(() => undefined);
-  transition.finished.finally(() => delete document.documentElement.dataset.move).catch(() => undefined);
+}
+
+// More than these at once would make a phone stutter.
+const mostMoving = 36;
+
+let named: HTMLElement[] = [];
+let lastArranged: ViewTransition | undefined;
+
+// A browser leaves out what it did not judge to be in sight yet, and then it would not move.
+const showAnyhow = (element: HTMLElement, value: string | null) => element.closest<HTMLElement>('.covers li, .list li, .board')?.style.setProperty('content-visibility', value);
+
+function forgetNames(): void {
+  for (const element of named) {
+    element.style.removeProperty('view-transition-name');
+    showAnyhow(element, null);
+  }
+
+  named = [];
+}
+
+// What is in sight gets a name to be recognized by: everything that stands for an item, or only for these ones.
+function nameInSight(ids?: ReadonlySet<string | undefined>): Set<string | undefined> {
+  forgetNames();
+  const isInSight = (element: Element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return bottom > 0 && top < window.innerHeight;
+  };
+  named = [...document.querySelectorAll<HTMLElement>('[data-moves]')]
+    .filter((element) => ids?.has(element.dataset.moves) ?? true)
+    .filter(isInSight)
+    .slice(0, mostMoving);
+  for (const element of named) {
+    element.style.setProperty('view-transition-name', `item-${element.dataset.moves}`);
+    showAnyhow(element, 'visible');
+  }
+
+  return new Set(named.map((element) => element.dataset.moves));
+}
+
+// Shows the same items in another way or another order. What stays in sight goes to its new place.
+export function rearrange(draw: () => void): void {
+  if (!canMove()) {
+    draw();
+    return;
+  }
+
+  const ids = nameInSight();
+  const transition = document.startViewTransition(() => {
+    flushSync(draw);
+    nameInSight(ids);
+  });
+  lastArranged = transition;
+  transition.ready.catch(() => undefined);
+  transition.finished.finally(() => transition === lastArranged && forgetNames()).catch(() => undefined);
 }
 
 // How many of the screens before this one are ours, so that going back never leaves the app by surprise.
@@ -51,22 +105,29 @@ function leaveField(): void {
   }
 }
 
-export function navigate(next: string, options: { replace?: boolean; kind?: 'forward' | 'back' | 'fade' } = {}): void {
+// Whether the screen that is open came in the place of the one that was opened.
+let hasTurned = false;
+
+export function navigate(next: string, options: { replace?: boolean } = {}): void {
   if (next === path) {
     return;
   }
 
   leaveField();
   scrolls.set(path, window.scrollY);
-  const isDeeper = next.split('/').length > path.split('/').length || path === '/';
-  change(
-    () => {
-      window.history[options.replace ? 'replaceState' : 'pushState']({ depth: options.replace ? depth() : depth() + 1 }, '', next);
-      show(next);
-      window.scrollTo(0, 0);
-    },
-    options.kind ?? (isDeeper && next !== '/' ? 'forward' : 'fade'),
-  );
+  hasTurned = false;
+  change(() => {
+    window.history[options.replace ? 'replaceState' : 'pushState']({ depth: options.replace ? depth() : depth() + 1 }, '', next);
+    show(next);
+    window.scrollTo(0, 0);
+  });
+}
+
+// Another one of the same screens takes the place of this one, which shows that by itself.
+export function turnTo(next: string): void {
+  window.history.replaceState({ depth: depth() }, '', next);
+  hasTurned = true;
+  show(next);
 }
 
 // One step back or more when that stays within the app, and otherwise to the screen above this one.
@@ -74,24 +135,31 @@ export function goBack(above: string, steps = 1): void {
   if (depth() >= steps) {
     window.history.go(-steps);
   } else {
-    navigate(above, { replace: true, kind: 'back' });
+    navigate(above, { replace: true });
   }
 }
 
 window.history.scrollRestoration = 'manual';
 window.addEventListener('popstate', (event) => {
   const next = window.location.pathname;
+  const left = path;
   leaveField();
-  scrolls.set(path, window.scrollY);
+  scrolls.set(left, window.scrollY);
   const draw = () => {
     show(next);
     window.scrollTo(0, scrolls.get(next) ?? 0);
+
+    // Whoever turned to another one in the meantime comes back to that one.
+    if (hasTurned) {
+      hasTurned = false;
+      document.querySelector(`main a[href="${left}"]`)?.scrollIntoView({ block: 'nearest' });
+    }
   };
 
   // An iPhone shows a movement of its own while someone swipes back; a second one would play the same again.
   if (event.hasUAVisualTransition) {
-    flushSync(draw);
+    draw();
   } else {
-    change(draw, 'back');
+    change(draw);
   }
 });

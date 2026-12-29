@@ -5,7 +5,7 @@ import { showDate } from '../dates';
 import { copyOf, detailsOf, kinds, type Changes, type Field, type Language } from '../fields';
 import { getState } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
-import { Chips } from './Chips';
+import { Choices } from './Choices';
 import { FieldInput } from './FieldInput';
 
 // What is filled in most stands in sight; the rest opens, or is there when it holds something.
@@ -31,7 +31,7 @@ export function CopyFields({ kind, values, onChange, errors = {}, isComplete = f
         <FieldInput key={field.key} field={field} value={values[field.key]} onChange={(value) => onChange({ [field.key]: value })} error={errors[`copy.${field.key}`]?.[0]} />
       ))}
       {shown.length < fields.length && (
-        <button type="button" className="quiet" onClick={() => setIsOpen(true)}>
+        <button type="button" className="link" onClick={() => setIsOpen(true)}>
           {t.more}
         </button>
       )}
@@ -58,9 +58,9 @@ export function DetailFields({ values, onChange, disagreements = [], errors = {}
   const language = useLanguage();
   return (
     <div className="fields">
-      <div className="field">
+      <div className="field long">
         <span className="label">{t.kind}</span>
-        <Chips label={t.kind} options={kinds.map(({ key, name }) => ({ value: key, name: name[language] }))} value={values.kind} onChange={(kind) => kind && onChange({ kind })} />
+        <Choices label={t.kind} options={kinds.map(({ key, name }) => ({ value: key, name: name[language] }))} value={values.kind} onChange={(kind) => kind && onChange({ kind })} />
       </div>
       <TitleInput key={values.title} value={values.title} onChange={(title) => onChange({ title })} error={errors.title?.[0]} />
       {detailsOf(values.kind).map((field) => (
@@ -85,7 +85,7 @@ export function DetailFields({ values, onChange, disagreements = [], errors = {}
 function TitleInput({ value, onChange, error }: { value: string; onChange: (title: string) => void; error: string | undefined }) {
   const t = useTexts();
   return (
-    <div className="field">
+    <div className="field long">
       <label htmlFor="title">{t.title}</label>
       <input id="title" type="text" autoComplete="off" enterKeyHint="done" defaultValue={value} aria-invalid={error !== undefined} onBlur={(event) => onChange(event.target.value.trim())} />
     </div>

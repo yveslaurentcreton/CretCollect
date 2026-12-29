@@ -1,17 +1,21 @@
 /* Movement says where something came from or went. It is short, and it is gone for whoever asked for less of it. */
 @keyframes appear { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-@keyframes drop { from { opacity: 0; transform: translateY(-10px); } }
 @keyframes leave { to { opacity: 0; } }
+@keyframes sink { to { transform: translateY(100%); } }
+@keyframes come-up { from { transform: translateY(100%); } }
 @keyframes breathe { 50% { opacity: 0.45; } }
-@keyframes hit { 0% { transform: scale(1); } 30% { transform: scale(1.045); border-color: var(--hit); background: color-mix(in srgb, var(--hit) 28%, transparent); } 100% { transform: scale(1); } }
+@keyframes sweep { 50% { transform: translateY(-54px); } }
+@keyframes hit { from { background: var(--hit); box-shadow: 0 0 60px 26px color-mix(in srgb, var(--hit) 55%, transparent); } }
 
-.busy .icon { animation: breathe 1.5s ease-in-out infinite; }
+.busy { animation: breathe 1.5s ease-in-out infinite; }
 .toast { animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.scans li { animation: drop 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.frame[data-hit] span { --hit: var(--good); animation: hit 0.45s ease-out; }
-.frame[data-hit='owned'] span, .frame[data-hit='queued'] span { --hit: var(--accent-fill); }
-button, .button { transition: transform 0.12s ease-out, background-color 0.15s, color 0.15s; }
+.laser { animation: sweep 2.4s ease-in-out infinite, hit 0.6s ease-out; }
+.scans .last { animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.item .about { animation: appear 0.28s; }
+
+/* From one cover to the next, the paper takes over its colour. */
+:root[data-paper='next'] body, :root[data-paper='next'] :is(.nav, .bar) { transition: background-color 0.32s; }
 
 .sheet { opacity: 1; transform: none; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, overlay 0.26s allow-discrete, display 0.26s allow-discrete; }
 .sheet:not([open]) { transform: translateY(60px); opacity: 0; }
@@ -22,16 +26,24 @@ button, .button { transition: transform 0.12s ease-out, background-color 0.15s, 
   .sheet[open]::backdrop { opacity: 0; }
 }
 
-/* From one screen to the next: the cover moves along, the rest gives way. */
-::view-transition-group(cover) { animation-duration: 0.34s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
-::view-transition-old(cover), ::view-transition-new(cover) { width: 100%; height: 100%; object-fit: cover; }
-::view-transition-old(root) { animation: leave 0.12s ease-out both; }
-::view-transition-new(root) { animation: appear 0.2s ease-out both; }
-[data-move='forward']::view-transition-new(root) { animation: rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-::view-transition-group(tabs) { animation: none; z-index: 1; }
+/* From one screen to the next: the cover moves along, the rest gives way. And from one arrangement of the collection to
+   another: every item goes to its new place, below the top and the bar. */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* A cover that becomes a spine gets narrower, as a box that turns. */
+::view-transition-old(*), ::view-transition-new(*) { width: 100%; height: 100%; overflow: clip; object-fit: fill; }
+::view-transition-old(cover), ::view-transition-new(cover) { object-fit: cover; }
+::view-transition-old(root) { animation: leave 0.24s ease-out both; }
+::view-transition-new(root) { animation: appear 0.24s ease-out both; }
+::view-transition-group(top), ::view-transition-group(bar) { animation: none; z-index: 1; }
+@media (max-width: 859px) {
+  ::view-transition-old(bar):only-child { animation: sink 0.2s ease-in both; }
+  ::view-transition-new(bar):only-child { animation: come-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

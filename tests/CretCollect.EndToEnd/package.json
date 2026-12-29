@@ -12,7 +12,6 @@
     "photos": "node photograph.mjs"
   },
   "devDependencies": {
-    "@fontsource-variable/roboto": "5.3.1",
     "@playwright/test": "1.65.2"
   }
 }

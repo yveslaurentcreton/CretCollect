@@ -5,7 +5,7 @@ import { readDate, showDate, today } from '../dates';
 import type { Field, Language } from '../fields';
 import { getState } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
-import { Chips } from './Chips';
+import { Choices } from './Choices';
 import { Icon } from './Icon';
 
 interface FieldInputProps {
@@ -17,13 +17,16 @@ interface FieldInputProps {
   error?: string | undefined;
 }
 
+// Two of these fit beside each other.
+const isShort = ({ form }: Field): boolean => form === 'text' || form === 'number' || form === 'date' || form === 'price';
+
 export function FieldInput(props: FieldInputProps) {
   const { field, error } = props;
   const language = useLanguage();
   const id = useId();
   const isGroup = field.form === 'choice' || field.form === 'rating';
   return (
-    <div className="field">
+    <div className={isShort(field) ? 'field' : 'field long'}>
       {isGroup ? <span className="label">{field.name[language]}</span> : <label htmlFor={id}>{field.name[language]}</label>}
       <Control {...props} id={id} language={language} />
       {error && <p className="error">{error}</p>}
@@ -41,7 +44,7 @@ function Control(props: ControlProps) {
   switch (field.form) {
     case 'choice':
       return (
-        <Chips
+        <Choices
           label={field.name[language]}
           options={(field.choices ?? []).map((choice) => ({ value: choice.key, name: choice.name[language] }))}
           value={typeof value === 'string' ? value : null}
@@ -83,7 +86,7 @@ function Suggestions({ names, onPick }: { names: string[]; onPick: (name: string
     <div className="suggestions">
       {names.map((name) => (
         // Before the box loses the focus, which would close this list first.
-        <button key={name} type="button" className="chip" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => onPick(name)}>
+        <button key={name} type="button" className="choice" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => onPick(name)}>
           {name}
         </button>
       ))}
@@ -143,7 +146,7 @@ function ListInput({ field, value, onChange, id }: ControlProps) {
     <>
       <div className="list-input">
         {chosen.map((name) => (
-          <button key={name} type="button" className="chip chosen" aria-label={`${t.remove}: ${name}`} onClick={() => onChange(chosen.filter((other) => other !== name))}>
+          <button key={name} type="button" className="choice" aria-label={`${t.remove}: ${name}`} onClick={() => onChange(chosen.filter((other) => other !== name))}>
             {name}
             <Icon name="close" />
           </button>
@@ -244,7 +247,7 @@ function DateInput({ field, value, onChange, id, language }: ControlProps) {
       {isWrong && <p className="error">{t.wrongDate}</p>}
       {isOpen && isAboutNow && (
         <div className="suggestions">
-          <button type="button" className="chip" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => onChange(today())}>
+          <button type="button" className="choice" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => onChange(today())}>
             {t.today}
           </button>
         </div>

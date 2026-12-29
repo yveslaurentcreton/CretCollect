@@ -2,16 +2,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Sightings } from './sightings.ts';
 
-// What is taken as scanned, for what is seen every tenth of a second.
-function scan(seen: (string | undefined)[]): (string | null)[] {
+// What is taken as scanned, for what is seen every tenth of a second, or slower.
+function scan(seen: (string | undefined)[], every = 100): (string | null)[] {
   const sightings = new Sightings();
-  return seen.map((code, index) => sightings.see(code, index * 100)).filter((code) => code !== null);
+  return seen.map((code, index) => sightings.see(code, index * every)).filter((code) => code !== null);
 }
 
 test('a code counts when two pictures agree', () => {
   assert.deepEqual(scan(['A']), []);
   assert.deepEqual(scan(['A', 'A']), ['A']);
   assert.deepEqual(scan(['A', undefined, 'A']), ['A']);
+});
+
+test('a phone that takes long for a picture scans as well, when two in a row agree', () => {
+  assert.deepEqual(scan(['A', 'A', 'B', 'B'], 1_200), ['A', 'B']);
+  assert.deepEqual(scan(['A', undefined, 'A'], 1_200), []);
 });
 
 test('a single misreading is passed over', () => {

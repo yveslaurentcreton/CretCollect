@@ -1,21 +1,21 @@
 # Scanning
 
-Press **Scan** and hold the barcode in the frame. You do not press anything: a tone and a
-tap of the phone tell that it is read, and you take the next box. Meanwhile the ones
-before it are looked up.
+Press **Scan** and hold a barcode in front of the camera. You do not press anything: a
+tone and a tap of the phone tell that it is read, and you take the next box. Meanwhile
+the ones before it are looked up. **Settings** switches the tone off.
 
-- **What do you scan?** Choose games, films, music or books when a pile holds only one of
-  them. They are then looked up faster. **Anything** finds it out by itself. An ISBN is
+- **Anything** finds out by itself what you scan. Choose games, films, music or books
+  there when a pile holds only one of them, and they are looked up faster. An ISBN is
   always looked up as a book.
-- **Shelf.** What you fill in here goes along with everything that you scan next, such as
-  the place, or that everything is complete.
+- **Same for all.** What you fill in here goes along with everything that you scan next,
+  such as the place, or that everything is complete.
 - **Light** and **Other camera** appear when your phone has them.
 
 The camera reads EAN and UPC codes. What it sees stays on your device.
 
 ## You have it already
 
-When something is in your collection, the list says so at once, with where it stands.
+When something is in your collection, you see that at once, with where it stands.
 **Another** adds a second copy. Each copy is an item of its own, with its own condition,
 place and price.
 
