@@ -19,7 +19,7 @@ export function CoverButton({ picture, title, onChoose }: CoverButtonProps) {
     <>
       <button type="button" className="cover-button" onClick={() => setIsOpen(true)}>
         <Cover picture={picture} title={title} size="l" isMoving />
-        <span className="link">{t.changeCover}</span>
+        <span className="soft">{t.changeCover}</span>
       </button>
       {isOpen && <CoverSheet hasPicture={picture !== null} onChoose={onChoose} onClose={() => setIsOpen(false)} />}
     </>

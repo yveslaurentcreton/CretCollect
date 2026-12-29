@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { FieldValues, Kind } from './api';
+import type { Sort } from './collection/browse';
 import type { Language } from './fields';
 
 // How this device shows and does things. It stays on the device.
@@ -7,7 +8,9 @@ export interface Preferences {
   language: Language | null;
   theme: 'light' | 'dark' | null;
   view: 'covers' | 'list' | 'spines';
-  sort: 'added' | 'title' | 'released' | 'rating';
+  sort: Sort;
+  // The other way around than usual.
+  isReversed: boolean;
   shelfOrder: 'format' | 'title' | 'color';
   // How small the covers are, from 0 to 3.
   density: number;
@@ -19,7 +22,7 @@ export interface Preferences {
 }
 
 const key = 'preferences';
-const standard: Preferences = { language: null, theme: null, view: 'covers', sort: 'added', shelfOrder: 'format', density: 1, hasSound: true, scanKind: null, scanCopy: {}, cameraId: null };
+const standard: Preferences = { language: null, theme: null, view: 'covers', sort: 'added', isReversed: false, shelfOrder: 'format', density: 1, hasSound: true, scanKind: null, scanCopy: {}, cameraId: null };
 
 function load(): Preferences {
   try {

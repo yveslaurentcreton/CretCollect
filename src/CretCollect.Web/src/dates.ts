@@ -25,13 +25,13 @@ function isReal(year: string, month: string | undefined, day: string | undefined
   return date.getUTCMonth() === Number(month ?? 1) - 1 && date.getUTCDate() === Number(day ?? 1);
 }
 
-export function showDate(date: string, language: string): string {
+export function showDate(date: string, language: string, isShort = false): string {
   const [year = '', month, day] = date.split('-');
   if (month === undefined) {
     return year;
   }
 
-  const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', ...(day !== undefined && { day: 'numeric' }), timeZone: 'UTC' };
+  const options: Intl.DateTimeFormatOptions = { year: 'numeric', month: isShort ? 'short' : 'long', ...(day !== undefined && { day: 'numeric' }), timeZone: 'UTC' };
   return new Date(Date.UTC(Number(year), Number(month) - 1, Number(day ?? 1))).toLocaleDateString(language, options);
 }
 

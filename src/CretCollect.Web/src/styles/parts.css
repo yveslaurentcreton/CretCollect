@@ -58,27 +58,41 @@
 .choice { max-width: 100%; min-height: 40px; padding: 4px 8px; color: var(--quiet); text-align: left; overflow-wrap: anywhere; white-space: normal; }
 .choice[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
 .choice small { margin-left: 0.4em; }
-.choices > .link { margin: 0 8px; }
 
-/* Fields: short ones beside each other, long ones over the whole width. */
-.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
-.field { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
-.field.long, .fields > .link { grid-column: 1 / -1; }
-.fields > .link { justify-self: start; }
-.field label, .field .label { color: var(--quiet); font-size: 14px; }
-.field .choices { margin-top: 3px; }
-.error { padding-top: 5px; color: var(--bad); font-size: 14px; }
-.suggestions { display: flex; gap: 2px; margin: 4px calc(var(--side) * -1) 0; padding: 0 calc(var(--side) - 8px); overflow-x: auto; scrollbar-width: none; }
+/* One choice out of several, in a list of our own. */
+.pick { gap: 5px; }
+.pick .icon { width: 14px; height: 14px; stroke-width: 2.2; }
+.options { display: grid; justify-items: start; }
+.options button { gap: 9px; min-height: 50px; color: var(--faint); font-size: 27px; font-weight: 600; font-stretch: var(--narrow); letter-spacing: -0.035em; }
+.options [aria-pressed='true'] { color: var(--ink); }
+.options .icon { width: 18px; height: 18px; stroke-width: 2.4; }
+
+/* Fields: tiles from edge to edge, as the covers. The one that is written in lights up. */
+.fields { --lit: var(--ink); --on-lit: var(--ground); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin-inline: calc(var(--side) * -1); }
+.field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 62px; padding: 9px var(--side) 8px; background: var(--sunken); }
+.field.long, .fields > .soft { grid-column: 1 / -1; }
+.fields > .soft { min-height: 48px; }
+.field label, .field .label { color: var(--quiet); font-size: 14px; line-height: 1.3; }
+/* How to write something is told to whoever starts to. Before that it would look like a value. */
+.field :is(input, textarea):not(:focus)::placeholder { color: transparent; }
+/* All of the tile leads to its box. */
+.field label::before { content: ''; position: absolute; inset: 0; cursor: text; }
+.field :is(input, textarea, button) { position: relative; }
+.field :is(input, textarea):focus-visible { outline: 0; }
+.field:has(:is(input, textarea):focus) { --ink: var(--on-lit); --ground: var(--lit); --quiet: color-mix(in srgb, var(--on-lit) 80%, var(--lit)); --sunken: color-mix(in srgb, var(--on-lit) 12%, transparent); --bad: color-mix(in srgb, #c22a1c 80%, var(--on-lit)); background: var(--lit); color: var(--on-lit); }
+.field:has([aria-invalid='true']) { box-shadow: inset 0 0 0 2px var(--bad); }
+.field .choices { margin-top: 2px; }
+.error { padding-top: 4px; color: var(--bad); font-size: 14px; }
+.suggestions { display: flex; gap: 2px; margin: 3px calc(var(--side) * -1) 0; padding: 0 calc(var(--side) - 8px); overflow-x: auto; scrollbar-width: none; }
 .suggestions .choice { flex: none; white-space: nowrap; }
-.list-input { display: flex; flex-wrap: wrap; gap: 5px; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.list-input:focus-within { border-bottom-color: currentColor; box-shadow: inset 0 -1px currentColor; }
-.list-input input[type='text'] { flex: 1; width: 90px; min-width: 90px; min-height: 32px; padding: 0; border: 0; box-shadow: none; }
-.list-input .choice { min-height: 32px; gap: 7px; padding: 2px 8px; background: var(--sunken); color: var(--ink); }
-.list-input .choice .icon { width: 13px; height: 13px; stroke-width: 2.2; }
+.list-input { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.list-input input[type='text'] { flex: 1; width: 90px; min-width: 90px; }
+.list-input .choice { min-height: 28px; gap: 7px; padding: 1px 8px 2px; background: var(--sunken); color: var(--ink); }
+.list-input .choice .icon { width: 12px; height: 12px; stroke-width: 2.4; }
 .with-unit { display: flex; align-items: center; gap: 8px; color: var(--quiet); }
 .with-unit input[type='text'] { color: var(--ink); }
 .rating { display: flex; margin-left: -9px; }
-.rating button { width: 42px; color: var(--quiet); }
+.rating button { width: 42px; min-height: 38px; color: var(--quiet); }
 .rating .icon { width: 25px; height: 25px; }
 .rating button[aria-pressed='true'] { color: var(--ink); }
 .rating button[aria-pressed='true'] path, .stars [data-on] path { fill: currentColor; }
@@ -100,6 +114,7 @@
 /* Sheets */
 .sheet { width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); overflow: visible; }
 .sheet::backdrop { background: rgb(0 0 0 / 0.6); }
+.sheet .fields { margin-top: 2px; }
 .sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; max-height: 88dvh; padding: 12px var(--side) calc(var(--safe-bottom) + 16px); overflow-y: auto; overscroll-behavior: contain; }
 .sheet-body:has(> .actions) { padding-bottom: 0; }
 .sheet-body > header { display: flex; align-items: center; justify-content: space-between; }
@@ -117,6 +132,7 @@
 .full:has(.form) > .toasts { bottom: calc(60px + var(--safe-bottom)); }
 .full:not(:has(.form)) .toast { padding-bottom: calc(var(--safe-bottom) + 5px); }
 .toast { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 52px; padding: 5px var(--side); background: var(--ink); color: var(--ground); font-size: 15px; pointer-events: auto; }
-.toast button { flex: none; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.toast button { flex: none; font-weight: 700; }
 .toast.problem { background: var(--bad); }
+.notice .soft { margin-top: 10px; background: rgb(0 0 0 / 0.14); }
 .notice { display: grid; justify-items: start; margin: 6px var(--side) 16px; padding: 12px 14px; background: var(--accent-fill); color: var(--accent-ink); font-size: 15px; }

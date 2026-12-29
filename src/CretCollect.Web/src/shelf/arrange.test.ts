@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { FieldValues, Item, Kind } from '../api.ts';
+import { contrastOf } from '../colors.ts';
 import { fillBoards, groupsOf, lettersOf, type Board, type Group } from './arrange.ts';
 import { boxOf } from './boxes.ts';
 
@@ -59,4 +61,14 @@ test('boxes have the size of the real ones: a book by its pages, a season by its
   assert.equal(Math.round(boxOf(item('a', { binding: 'Paperback', pages: 312 }, undefined, 'book')).depth), 20);
   assert.equal(boxOf(item('a', { medium: 'DVD', discs: 4 }, undefined, 'film')).depth, 22);
   assert.equal(boxOf(item('a', {}, undefined, 'other')).cap, null);
+});
+
+test('the mark of every platform and format can be read', () => {
+  const { details } = JSON.parse(readFileSync(new URL('../../../CretCollect.Api/Collection/fields.json', import.meta.url), 'utf8')) as { details: { key: string; suggestions?: string[] }[] };
+  const formats = details.filter(({ key }) => key === 'platform' || key === 'medium').flatMap(({ suggestions }) => suggestions ?? []);
+  assert.ok(formats.length > 60);
+  for (const format of formats) {
+    const { cap } = boxOf(item('a', { platform: format }));
+    assert.ok(cap === null || contrastOf(cap.ground, cap.ink) >= 4.5, `${format}: ${cap && contrastOf(cap.ground, cap.ink).toFixed(2)}`);
+  }
 });

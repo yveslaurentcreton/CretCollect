@@ -51,6 +51,12 @@ async function keep(request, titles, copy) {
 
 const row = (page, title) => page.locator('.row', { hasText: title });
 
+async function sortBy(page, name) {
+  await page.getByRole('button', { name: /^Sort by/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name }).click();
+  await expect(page.getByRole('button', { name: `Sort by: ${name}` })).toBeVisible();
+}
+
 test('boxes in front of the camera come into the queue one after the other, and are looked up meanwhile', async ({ page, request }) => {
   await keep(request, ['The Salt Ledger'], { location: 'Study' });
   await page.goto('/');
@@ -196,7 +202,7 @@ test('the collection is searched, filtered and sorted', async ({ page, request }
   await expect(items).toHaveText([/Harbour Lamps/, /Sky Harbour/]);
   await expect(page.getByRole('button', { name: 'All 2' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
-  await page.getByLabel('Sort by').selectOption('Title');
+  await sortBy(page, 'Title');
   await expect(items).toHaveText([/Harbour Lamps/, /The Lamp at Grey Point/, /Night Ferry Express/, /Sky Harbour/]);
 
   await page.getByRole('button', { name: /^Games/ }).click();
@@ -225,6 +231,29 @@ test('covers of every shape get one size, and those of one kind the shape of tha
   await expect.poll(async () => new Set((await sizes()).join().split(' x ')).size).toBe(1);
 });
 
+test('the list is a table with what fits, and the name of a column sorts by it', async ({ page, request }) => {
+  await keep(request, ['Night Ferry Express', 'Sky Harbour', 'Moss & Ember', 'The Salt Ledger']);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'List' }).click();
+  const lines = page.getByRole('table', { name: 'Collection' }).locator('.line');
+  await expect(page.getByRole('columnheader')).toHaveText(['Cover', 'Title', 'Platform', 'Year']);
+  await expect(lines).toHaveCount(4);
+  await expect(lines.filter({ hasText: 'Sky Harbour' })).toHaveText('Sky HarbourPS22003');
+
+  await page.getByRole('button', { name: 'Year' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Year' })).toHaveAttribute('aria-sort', 'descending');
+  await expect(lines).toHaveText([/Moss & Ember/, /The Salt Ledger/, /Night Ferry Express/, /Sky Harbour/]);
+  await page.getByRole('button', { name: 'Year' }).click();
+  await expect(page.getByRole('columnheader', { name: 'Year' })).toHaveAttribute('aria-sort', 'ascending');
+  await expect(lines).toHaveText([/Sky Harbour/, /Night Ferry Express/, /The Salt Ledger/, /Moss & Ember/]);
+
+  // A larger screen has room for more, and all of a line opens the item.
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await expect(page.getByRole('columnheader')).toHaveText(['Cover', 'Title', 'Platform', 'Maker', 'Genre', 'Year', 'Added']);
+  await lines.filter({ hasText: 'Night Ferry Express' }).getByText('Puzzle').click({ force: true });
+  await expect(page.getByRole('heading', { name: 'Night Ferry Express', level: 1 })).toBeVisible();
+});
+
 test('on the shelf every platform has its place, and a box comes forward before it opens', async ({ page, request }) => {
   await keep(request, ['Night Ferry Express', 'Sky Harbour', 'Moss & Ember', 'Tumble Town Deluxe', 'Harbour Lamps', 'The Salt Ledger']);
   await page.goto('/');
@@ -242,14 +271,14 @@ test('on the shelf every platform has its place, and a box comes forward before 
 
   await page.getByRole('button', { name: 'Collection' }).click();
   await expect(page.getByRole('heading', { name: 'Sky Harbour, 2003' })).toBeVisible();
-  await page.getByLabel('Sort by').selectOption('Title');
+  await sortBy(page, 'Title');
   await expect(page.locator('.spine')).toHaveText([/Harbour Lamps/, /Moss & Ember/, /Night Ferry Express/, /The Salt Ledger/, /Sky Harbour/, /Tumble Town Deluxe/]);
 });
 
 test('sweeping goes from one item to the next in the order of the collection, and back is one step', async ({ page, request }) => {
   await keep(request, ['Sky Harbour', 'Moss & Ember', 'Tumble Town Deluxe']);
   await page.goto('/');
-  await page.getByLabel('Sort by').selectOption('Title');
+  await sortBy(page, 'Title');
   await page.getByRole('link', { name: /Sky Harbour/ }).click();
   await expect(page.getByRole('heading', { name: 'Sky Harbour', level: 1 })).toBeVisible();
   const colorOf = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -275,7 +304,7 @@ test('going back lands where one was, or at the item that one swept to', async (
   const titles = Array.from({ length: 40 }, (_, index) => `Shelf Filler ${index + 11}`);
   await Promise.all(titles.map((title) => request.post('/api/items', { data: { kind: 'game', title } })));
   await page.goto('/');
-  await page.getByLabel('Sort by').selectOption('Title');
+  await sortBy(page, 'Title');
   const list = page.getByRole('list', { name: 'Collection' });
   const tile = (title) => list.getByRole('link', { name: title });
   await expect(list.getByRole('listitem').first()).toHaveText(/^Shelf Filler 11/);

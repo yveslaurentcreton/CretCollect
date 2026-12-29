@@ -37,10 +37,19 @@ test('titles are sorted without their article, and numbers by their size', () =>
   assert.equal(sortTitleOf('A'), 'A');
 });
 
-test('what is not known goes last', () => {
-  assert.deepEqual(titles(sortItems(items, 'released', 'en')), ['Sky Harbour', 'The Lamp at Grey Point', 'Café Meridian', 'Fjord Riders 98']);
+test('the newest and the best come first, and what is not known goes last, also the other way around', () => {
+  assert.deepEqual(titles(sortItems(items, 'releaseDate', 'en')), ['Sky Harbour', 'The Lamp at Grey Point', 'Café Meridian', 'Fjord Riders 98']);
+  assert.deepEqual(titles(sortItems(items, 'releaseDate', 'en', true)), ['The Lamp at Grey Point', 'Sky Harbour', 'Café Meridian', 'Fjord Riders 98']);
   assert.deepEqual(titles(sortItems(items, 'rating', 'en')), ['Fjord Riders 98', 'Sky Harbour', 'Café Meridian', 'The Lamp at Grey Point']);
+  assert.deepEqual(titles(sortItems(items, 'rating', 'en', true)), ['Sky Harbour', 'Fjord Riders 98', 'Café Meridian', 'The Lamp at Grey Point']);
   assert.deepEqual(titles(sortItems(items, 'added', 'en')).at(0), 'Café Meridian');
+});
+
+test('a condition is sorted by how good it is, and equal ones by their title', () => {
+  const list = [item('C', 'game', {}, { condition: 'poor' }), item('B', 'game', {}, { condition: 'mint' }), item('A', 'game', {}, { condition: 'poor' }), item('D')];
+  const ranks = ['mint', 'veryGood', 'good', 'fair', 'poor'];
+  assert.deepEqual(titles(sortItems(list, 'condition', 'en', false, ranks)), ['B', 'A', 'C', 'D']);
+  assert.deepEqual(titles(sortItems(list, 'condition', 'en', true, ranks)), ['A', 'C', 'B', 'D']);
 });
 
 test('the options of a filter count the items', () => {
