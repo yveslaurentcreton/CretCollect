@@ -16,7 +16,8 @@
 #   otherwise (scripts/image-version.mjs). Every check below uses this archive,
 #   and a release publishes it unchanged.
 # - End-to-end: the image, started with the compose example and a stand-in for
-#   CretProduct, driven through Chromium as a phone (tests/CretCollect.EndToEnd).
+#   CretProduct, driven through Chromium as an Android phone and through WebKit
+#   as an iPhone (tests/CretCollect.EndToEnd).
 # - Start: the image on each platform, on a runner of that platform, answers
 #   /health, serves the app and makes the small sizes of a picture, which takes
 #   a library of the platform.
@@ -235,7 +236,7 @@ jobs:
         working-directory: tests/CretCollect.EndToEnd
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
       - name: Run
         working-directory: tests/CretCollect.EndToEnd
         run: npm test

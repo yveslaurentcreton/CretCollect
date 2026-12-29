@@ -6,8 +6,10 @@
 .search input { padding-inline: 44px; }
 .search .round { position: absolute; top: 1px; right: 1px; color: var(--quiet); }
 .arrange { display: flex; align-items: center; min-height: 44px; padding: 0 6px 0 var(--side); }
-.arrange .sort { flex: 0 1 auto; margin-left: -8px; }
-.arrange select { width: auto; min-height: 38px; padding: 4px 8px; background: none; color: var(--quiet); font-size: 15px; font-weight: 600; }
+/* Every browser draws its own frame and arrow around a choice, so both are left to us. */
+.arrange .sort { position: relative; display: flex; flex: 0 1 auto; align-items: center; margin-left: -8px; color: var(--quiet); }
+.arrange select { appearance: none; width: auto; min-height: 38px; padding: 4px 28px 4px 8px; background: none; color: inherit; font-size: 15px; font-weight: 600; }
+.arrange .sort .icon { position: absolute; right: 7px; width: 16px; height: 16px; stroke-width: 2.4; pointer-events: none; }
 .arrange option { background: var(--surface); color: var(--ink); }
 .arrange .found { flex: 1; padding: 0 8px; color: var(--quiet); font-size: 14px; text-align: right; }
 
