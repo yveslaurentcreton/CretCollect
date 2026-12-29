@@ -1,22 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { expect, test as base } from '@playwright/test';
+import { drawCamera } from './camera.mjs';
 import { portsOf } from './compose.mjs';
 import { find } from './sample/catalogue.mjs';
 import { photographBarcode } from './sample/film-barcodes.mjs';
+
+// What a browser says when a test takes the connection away, or leaves a page that is still loading the barcode reader.
+const isExpected = (text) => /ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error|streaming compile failed: TypeError: Load failed|falling back to ArrayBuffer/.test(text);
 
 // Every test starts with an empty collection, and fails when the browser reports an error or asks another host.
 const test = base.extend({
   // On the machine itself a browser gives the camera without https.
   baseURL: async ({}, use, { parallelIndex }) => use(`http://localhost:${portsOf(parallelIndex).app}`),
   standIn: async ({}, use, { parallelIndex }) => use((settings) => fetch(`http://127.0.0.1:${portsOf(parallelIndex).standIn}/control`, { method: 'POST', body: JSON.stringify(settings) })),
-  page: async ({ page, baseURL, request, standIn }, use) => {
+  page: async ({ page, baseURL, request, standIn, browserName }, use) => {
     const problems = [];
     page.on('pageerror', (error) => problems.push(error.message));
-    page.on('console', (message) => message.type() === 'error' && !message.text().includes('ERR_INTERNET_DISCONNECTED') && problems.push(message.text()));
+    page.on('console', (message) => message.type() === 'error' && !isExpected(message.text()) && problems.push(message.text()));
     page.on('request', (sent) => !sent.url().startsWith(baseURL) && !/^(blob|data):/.test(sent.url()) && problems.push(`Asked ${sent.url()}`));
     await standIn({ mode: 'normal', delay: 300 });
     await clear(request);
+    if (browserName === 'webkit') {
+      await drawCamera(page);
+    }
+
     await use(page);
     expect(problems).toEqual([]);
   },
@@ -154,16 +162,22 @@ test('details of the shelf go along with everything that is scanned', async ({ p
   await page.getByRole('button', { name: 'Shelf' }).click();
   await page.getByLabel('Location').fill('Attic');
   await page.getByRole('button', { name: 'Done' }).click();
-  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.length).toBeGreaterThan(0);
-  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.at(-1).copy.location).toBe('Attic');
+
+  // The boxes that were scanned before that come by again.
+  await clear(request);
+  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.map(({ copy }) => copy.location)).toContain('Attic');
 });
 
 test('a hand scanner works on any screen', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Your collection starts here' })).toBeVisible();
-  await page.keyboard.type(find('Deep Signal Nine').barcode, { delay: 4 });
-  await page.keyboard.press('Enter');
-  await expect(page.getByText(`${find('Deep Signal Nine').barcode}: In the queue`)).toBeVisible();
+
+  // A scanner is known by its speed, and a page that is still starting holds up the keys of a test.
+  await expect(async () => {
+    await page.keyboard.type(find('Deep Signal Nine').barcode, { delay: 4 });
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(`${find('Deep Signal Nine').barcode}: In the queue`)).toBeVisible({ timeout: 1_000 });
+  }).toPass();
   await page.getByRole('link', { name: 'Queue' }).click();
   await expect(row(page, 'Deep Signal Nine')).toBeVisible();
 });
@@ -250,6 +264,27 @@ test('without a connection the collection opens and scanning goes on', async ({ 
 
   await context.setOffline(false);
   await expect(row(page, 'Orbit Janitor')).toContainText('SNES', { timeout: 15_000 });
+});
+
+test.describe('on a slow connection', () => {
+  // A service worker would fetch past the delay below.
+  test.use({ serviceWorkers: 'block' });
+
+  test('news that overtakes the queue is not lost', async ({ page, request, standIn }) => {
+    await standIn({ mode: 'normal', delay: 3_000 });
+    const ready = page.getByRole('heading', { name: 'Ready 1' });
+    await page.route('**/api/queue', async (route) => {
+      const beforeThat = await route.fetch();
+      await expect(ready).toBeVisible();
+      await route.fulfill({ response: beforeThat });
+    });
+    await enter(request, ['Orbit Janitor']);
+    const answer = page.waitForResponse('**/api/queue');
+    await page.goto('/queue');
+    await (await answer).finished();
+    await page.waitForTimeout(400);
+    await expect(ready).toBeVisible();
+  });
 });
 
 test('no screen is wider than the phone, however long the texts are', async ({ page, request }) => {

@@ -48,14 +48,18 @@ npm --prefix src/CretCollect.Web run typecheck
 npm --prefix src/CretCollect.Web test
 ```
 
-The end-to-end tests drive the built image through a browser that acts as a phone, with a
-film of barcodes in front of its camera:
+The end-to-end tests drive the built image through a browser that acts as a phone, with
+barcodes in front of its camera: Chromium as an Android phone, and WebKit as an iPhone.
 
 ```sh
 docker build --tag cretcollect:e2e .
 npm --prefix tests/CretCollect.EndToEnd ci
+npm --prefix tests/CretCollect.EndToEnd exec -- playwright install --with-deps chromium webkit
 npm --prefix tests/CretCollect.EndToEnd test
 ```
+
+On a machine without the libraries that WebKit needs, add `-- --project phone` to the last
+command. It leaves the iPhone out.
 
 After a change of a field, write its page of the documentation again with
 `UPDATE_DOCS=1 dotnet test --solution CretCollect.slnx`. After a change of a screen that

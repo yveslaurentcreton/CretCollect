@@ -12,13 +12,23 @@ export default defineConfig({
   fullyParallel: true,
   workers: stacks.length,
   timeout: 30_000,
+  expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   reporter: 'list',
   use: {
     locale: 'en-GB',
     trace: 'retain-on-failure',
-    permissions: ['camera'],
-    launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${film}`] },
   },
-  projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
+  projects: [
+    {
+      name: 'phone',
+      use: {
+        ...devices['Pixel 7'],
+        permissions: ['camera'],
+        launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${film}`] },
+      },
+    },
+    // WebKit, the engine of every browser on an iPhone.
+    { name: 'iphone', use: devices['iPhone 15'] },
+  ],
 });

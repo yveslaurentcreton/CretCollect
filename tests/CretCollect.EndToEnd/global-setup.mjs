@@ -1,19 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { film } from './camera.mjs';
+import { boxes, film } from './camera.mjs';
 import { compose, stacks } from './compose.mjs';
-import { find } from './sample/catalogue.mjs';
 import { filmBarcodes } from './sample/film-barcodes.mjs';
 
 const makeFilm = async () => {
   mkdirSync(path.dirname(film), { recursive: true });
   const browser = await chromium.launch();
-  await filmBarcodes(browser, film, [
-    { barcode: find('Sky Harbour').barcode, turn: -4, color: '#3d2466' },
-    { barcode: find('The Salt Ledger').barcode, turn: 6, lean: 14, color: '#5c1420' },
-    { barcode: find('Harbour Lamps').barcode, turn: -9, size: 0.75, color: '#0b3440' },
-  ]);
+  await filmBarcodes(browser, film, boxes);
   await browser.close();
 };
 

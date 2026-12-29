@@ -169,15 +169,37 @@ export function useCamera(onCode: (code: string) => void, isResting: boolean): C
   return { attach: setElement, isRunning, problem, hasLight: opened?.hasLight ?? false, isLightOn, toggleLight, hasOthers: cameras.length > 1, switchCamera };
 }
 
+// A browser tells about each new picture, but WebKit, the engine of an iPhone, leaves some out for seconds on end.
+const longestWait = 150;
+
+// Calls once, at the next picture of the camera or when that takes too long. Returns what takes the question back.
+function onNextPicture(video: HTMLVideoElement, look: () => void): () => void {
+  const hasFrames = 'requestVideoFrameCallback' in video;
+  const forget = () => {
+    clearTimeout(timer);
+    if (hasFrames) {
+      video.cancelVideoFrameCallback(handle);
+    } else {
+      cancelAnimationFrame(handle);
+    }
+  };
+  const answer = () => {
+    forget();
+    look();
+  };
+  const timer = setTimeout(answer, longestWait);
+  const handle = hasFrames ? video.requestVideoFrameCallback(answer) : requestAnimationFrame(answer);
+  return forget;
+}
+
 // Reads picture after picture, the next one only when the last one is done, so a slow phone does not fall behind.
 function watch(video: HTMLVideoElement, onCode: (code: string) => void): () => void {
   const sightings = new Sightings();
   let isOver = false;
-  let handle = 0;
-  const hasFrames = 'requestVideoFrameCallback' in video;
+  let forget: (() => void) | undefined;
   const next = () => {
     if (!isOver) {
-      handle = hasFrames ? video.requestVideoFrameCallback(() => void look()) : requestAnimationFrame(() => void look());
+      forget = onNextPicture(video, () => void look());
     }
   };
   const look = async () => {
@@ -201,10 +223,6 @@ function watch(video: HTMLVideoElement, onCode: (code: string) => void): () => v
   next();
   return () => {
     isOver = true;
-    if (hasFrames) {
-      video.cancelVideoFrameCallback(handle);
-    } else {
-      cancelAnimationFrame(handle);
-    }
+    forget?.();
   };
 }

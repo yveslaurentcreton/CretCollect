@@ -16,6 +16,8 @@ const silence = 45_000;
 let events: EventSource | undefined;
 let lastHeard = 0;
 let isSending = false;
+// The changes that arrive while everything is read anew.
+let meanwhile: (() => void)[] | undefined;
 
 export async function start(): Promise<void> {
   const [collection, entries, outbox, about] = await Promise.all([
@@ -43,9 +45,18 @@ export async function start(): Promise<void> {
 
 // Everything anew: at the start, and after an interruption in which changes may have been missed.
 async function refresh(): Promise<void> {
+  const arrived: (() => void)[] = [];
+  meanwhile = arrived;
   try {
     const [collection, queue, about] = await Promise.all([api.items(getState().version), api.queue(), api.about()]);
+    if (meanwhile !== arrived) {
+      // Another reading began since, and knows more.
+      return;
+    }
+
+    // An answer may be older than what arrived before it, so that counts once more.
     setState({ ...collection, entries: queue.entries, pause: queue.pause, about, isLoaded: true, isFresh: true, isOnline: true });
+    arrived.forEach((change) => change());
     keepCollection();
     keepEntries();
     void disk.write('about', about);
@@ -57,6 +68,10 @@ async function refresh(): Promise<void> {
     }
 
     throw error;
+  } finally {
+    if (meanwhile === arrived) {
+      meanwhile = undefined;
+    }
   }
 }
 
@@ -65,16 +80,22 @@ function listen(): void {
   lastHeard = Date.now();
   const source = new EventSource('/api/events');
   events = source;
-  const on = <T>(kind: string, handle: (change: T) => void) => {
+  const hear = (kind: string, act: (data: string) => void) => {
     source.addEventListener(kind, ({ data }: MessageEvent<string>) => {
       lastHeard = Date.now();
-      handle(JSON.parse(data) as T);
+      act(data);
     });
   };
+  const on = <T>(kind: string, handle: (change: T) => void) =>
+    hear(kind, (data) => {
+      const change = JSON.parse(data) as T;
+      meanwhile?.push(() => handle(change));
+      handle(change);
+    });
 
   // First listen, then read: a change in between then arrives twice instead of never.
-  on('ready', () => void refresh());
-  on('still', () => undefined);
+  hear('ready', () => void refresh());
+  hear('still', () => undefined);
   on<{ item: Item; version: string }>('item', ({ item, version }) => {
     putItem(item);
     setState({ version });

@@ -73,6 +73,7 @@ export const CollectionScreen = memo(function CollectionScreen() {
               </option>
             ))}
           </select>
+          <Icon name="down" />
         </label>
         <span className="found">{found.length < items.length ? t.count(found.length) : ''}</span>
         <button type="button" className="round" aria-label={t.filter} aria-pressed={activeFilters > 0} onClick={() => setIsFiltering(true)}>
