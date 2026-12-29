@@ -54,6 +54,49 @@ public sealed class PictureTests
     }
 
     [Theory]
+    [InlineData(55, 0, 345, 400)]
+    [InlineData(70, 30, 330, 370)]
+    public async Task Add_ABoxOnWhite_IsShownWithoutTheWhite(int left, int top, int right, int bottom)
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+
+        // Act
+        var picture = await UploadAsync(client, SamplePictures.OnWhite(400, 400, new SKRectI(left, top, right, bottom)));
+        using var shown = await ReadAsync(client, $"{picture.Text("id")}-l.webp");
+
+        // Assert
+        Assert.InRange(shown.Width, right - left - 2, right - left + 2);
+        Assert.InRange(shown.Height, bottom - top - 2, bottom - top + 2);
+        Assert.Equal((shown.Width, shown.Height), (picture["width"]!.GetValue<int>(), picture["height"]!.GetValue<int>()));
+    }
+
+    public static TheoryData<string, SKRectI[]> CoversThatAreWhite => new()
+    {
+        { "a word in the middle", [new SKRectI(90, 180, 210, 210)] },
+        { "lines of a text", [.. Enumerable.Range(0, 9).Select(line => new SKRectI(60, 40 + (line * 36), 240, 52 + (line * 36)))] },
+        { "a picture that reaches the edge on one side", [new SKRectI(80, 0, 300, 400)] },
+        { "a header and nothing below it", [new SKRectI(0, 0, 300, 40), new SKRectI(60, 120, 240, 300)] },
+        { "nothing at all", [] },
+    };
+
+    [Theory]
+    [MemberData(nameof(CoversThatAreWhite))]
+    public async Task Add_ACoverThatIsWhiteItself_StaysWhole(string cover, SKRectI[] parts)
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+
+        // Act
+        var picture = await UploadAsync(client, SamplePictures.OnWhite(300, 400, parts));
+
+        // Assert
+        Assert.True((picture["width"]!.GetValue<int>(), picture["height"]!.GetValue<int>()) == (300, 400), cover);
+    }
+
+    [Theory]
     [InlineData("just text")]
     [InlineData("\u0089PNG and then nothing that follows")]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg'/>")]

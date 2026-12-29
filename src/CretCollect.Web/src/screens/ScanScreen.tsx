@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import { enterCode, enterCodes, findKnown } from '../actions';
 import type { Item, Kind } from '../api';
 import { looksLikeBarcode, readBarcode, showBarcode } from '../barcode';
-import { kinds, summaryOf } from '../fields';
+import { kinds, summaryOf, withChanges } from '../fields';
 import { Cover } from '../parts/Cover';
 import { CopyFields } from '../parts/Fields';
+import { anyFrame } from '../parts/fit';
 import { Icon, iconOfKind } from '../parts/Icon';
 import { Link } from '../parts/Link';
 import { Sheet } from '../parts/Sheet';
@@ -16,7 +17,6 @@ import { useCamera } from '../scanner/useCamera';
 import { useStore } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 import { showToast } from '../toasts';
-import { withChanges } from './ItemScreen';
 import { stateOf } from './QueueScreen';
 
 // What was scanned since the screen opened, the last one first.
@@ -165,7 +165,7 @@ function ScanRow({ scan, onAnother }: { scan: Scan; onAnother: () => void }) {
     <li data-outcome={scan.outcome}>
       <span className="thumb">
         {picture ? (
-          <Cover picture={picture} kind={kind ?? 'other'} title="" size="s" />
+          <Cover picture={picture} kind={kind ?? 'other'} title="" size="s" frame={anyFrame} />
         ) : (
           <span className={scan.outcome === 'new' ? 'waiting-cover busy' : 'waiting-cover'}>
             <Icon name={iconOfKind(kind)} />

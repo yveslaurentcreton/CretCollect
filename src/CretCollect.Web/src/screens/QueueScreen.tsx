@@ -5,6 +5,7 @@ import { showBarcode } from '../barcode';
 import { detailsOf, kindOf, summaryOf } from '../fields';
 import { setMoving, useIsMoving } from '../moving';
 import { Cover } from '../parts/Cover';
+import { anyFrame } from '../parts/fit';
 import { Icon, iconOfKind } from '../parts/Icon';
 import { Link } from '../parts/Link';
 import { useStore } from '../store/store';
@@ -114,7 +115,7 @@ function EntryRow({ entry }: { entry: Entry }) {
       <Link to={`/queue/${entry.id}`} onLeave={() => setMoving(entry.id)}>
         <span className="thumb">
           {proposal?.pictures[0] ? (
-            <Cover picture={proposal.pictures[0].picture} kind={kind} title="" size="s" isMoving={isMoving} />
+            <Cover picture={proposal.pictures[0].picture} kind={kind} title="" size="s" frame={anyFrame} isMoving={isMoving} />
           ) : (
             <span className={isBusy(entry) ? 'waiting-cover busy' : 'waiting-cover'}>
               <Icon name={iconOfKind(proposal?.kind ?? entry.kind)} />

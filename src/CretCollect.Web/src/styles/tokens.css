@@ -18,6 +18,5 @@
   --bad: light-dark(#a42a1f, #ff978b);
   --bad-soft: light-dark(#fbe9e7, #331815);
   --shelf: light-dark(#cfcfd6, #34343b);
-  --shelf-edge: light-dark(#ffffff, #4a4a53);
   --code: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
 }

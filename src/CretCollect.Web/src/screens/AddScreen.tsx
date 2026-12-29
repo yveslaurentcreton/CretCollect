@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { addItem } from '../actions';
-import { ApiError, type Kind } from '../api';
+import { ApiError, type Picture } from '../api';
+import { withChanges, type Changes } from '../fields';
 import { Cover } from '../parts/Cover';
 import { CoverSheet } from '../parts/CoverSheet';
-import { CopyFields, DetailFields, type Changes, type ItemValues } from '../parts/Fields';
+import { CopyFields, DetailFields, type ItemValues } from '../parts/Fields';
 import { Icon } from '../parts/Icon';
 import { preferences } from '../preferences';
 import { goBack, navigate } from '../router';
 import { useTexts } from '../texts';
-import { withChanges } from './ItemScreen';
 
 // For what has no barcode and is not worth looking up.
 export function AddScreen() {
@@ -16,12 +16,12 @@ export function AddScreen() {
   const { scanKind, scanCopy } = preferences();
   const [values, setValues] = useState<ItemValues>({ kind: scanKind ?? 'game', title: '', barcode: '', details: {} });
   const [copy, setCopy] = useState<Changes>(scanCopy);
-  const [pictureId, setPictureId] = useState('');
+  const [picture, setPicture] = useState<Picture | null>(null);
   const [errors, setErrors] = useState<Readonly<Record<string, string[]>>>({});
   const [isChoosingCover, setIsChoosingCover] = useState(false);
 
   const save = async () => {
-    const result = await addItem({ ...values, copy, ...(pictureId !== '' && { pictureId }) });
+    const result = await addItem({ ...values, copy, ...(picture && { pictureId: picture.id }) });
     if (result instanceof ApiError) {
       setErrors(result.fields);
     } else {
@@ -37,7 +37,8 @@ export function AddScreen() {
       </header>
       <div className="stage">
         <button type="button" className="cover-button" aria-label={t.changeCover} onClick={() => setIsChoosingCover(true)}>
-          <Cover picture={pictureId === '' ? null : { id: pictureId, width: 3, height: 4, color: '#808080' }} kind={values.kind as Kind} title={values.title} size="l" />
+          <Cover picture={picture} kind={values.kind} title={values.title} size="l" />
+          <Icon name="camera" />
         </button>
       </div>
       <div className="sheet-like">
@@ -62,7 +63,7 @@ export function AddScreen() {
           {t.keep}
         </button>
       </footer>
-      {isChoosingCover && <CoverSheet hasPicture={pictureId !== ''} onChoose={setPictureId} onClose={() => setIsChoosingCover(false)} />}
+      {isChoosingCover && <CoverSheet hasPicture={picture !== null} onChoose={setPicture} onClose={() => setIsChoosingCover(false)} />}
     </article>
   );
 }

@@ -13,6 +13,9 @@ internal sealed partial class PictureStore(IOptions<DataOptions> options)
     public const int MaximumBytes = 20 * 1024 * 1024;
 
     private const int IdLength = 32;
+
+    // A part of every id. A device keeps for good what it saw under an id, so what is drawn in another way needs another.
+    private const byte Drawing = 2;
     private const string Note = ".json";
 
     private readonly string _directory = options.Value.PictureDirectory;
@@ -20,7 +23,7 @@ internal sealed partial class PictureStore(IOptions<DataOptions> options)
     // Null when the content is not a picture.
     public async Task<Picture?> AddAsync(byte[] content, CancellationToken cancellationToken)
     {
-        var id = Convert.ToHexStringLower(SHA256.HashData(content))[..IdLength];
+        var id = IdOf(content);
         if (await FindAsync(id, cancellationToken) is { } known)
         {
             return known;
@@ -80,6 +83,14 @@ internal sealed partial class PictureStore(IOptions<DataOptions> options)
             .ToList();
         unused.ForEach(File.Delete);
         return unused.Count(path => path.EndsWith(Note, StringComparison.Ordinal));
+    }
+
+    private static string IdOf(byte[] content)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(content);
+        hash.AppendData([Drawing]);
+        return Convert.ToHexStringLower(hash.GetHashAndReset())[..IdLength];
     }
 
     // The same picture may come in twice at the same moment, so each writes a file of its own first.

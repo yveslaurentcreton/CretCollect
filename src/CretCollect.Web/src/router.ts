@@ -41,16 +41,27 @@ export function change(draw: () => void, kind: 'forward' | 'back' | 'fade' = 'fa
   transition.finished.finally(() => delete document.documentElement.dataset.move).catch(() => undefined);
 }
 
+// How many of the screens before this one are ours, so that going back never leaves the app by surprise.
+const depth = (): number => (window.history.state as { depth?: number } | null)?.depth ?? 0;
+
+// A field hands over what was typed when it loses the focus. A screen that goes away would take it along unsaid.
+function leaveField(): void {
+  if (document.activeElement instanceof HTMLElement && document.activeElement.matches('input, textarea')) {
+    document.activeElement.blur();
+  }
+}
+
 export function navigate(next: string, options: { replace?: boolean; kind?: 'forward' | 'back' | 'fade' } = {}): void {
   if (next === path) {
     return;
   }
 
+  leaveField();
   scrolls.set(path, window.scrollY);
   const isDeeper = next.split('/').length > path.split('/').length || path === '/';
   change(
     () => {
-      window.history[options.replace ? 'replaceState' : 'pushState']({ isOurs: true }, '', next);
+      window.history[options.replace ? 'replaceState' : 'pushState']({ depth: options.replace ? depth() : depth() + 1 }, '', next);
       show(next);
       window.scrollTo(0, 0);
     },
@@ -58,10 +69,10 @@ export function navigate(next: string, options: { replace?: boolean; kind?: 'for
   );
 }
 
-// One step back when that stays within the app, and otherwise to the screen above this one.
-export function goBack(above: string): void {
-  if ((window.history.state as { isOurs?: boolean } | null)?.isOurs) {
-    window.history.back();
+// One step back or more when that stays within the app, and otherwise to the screen above this one.
+export function goBack(above: string, steps = 1): void {
+  if (depth() >= steps) {
+    window.history.go(-steps);
   } else {
     navigate(above, { replace: true, kind: 'back' });
   }
@@ -70,6 +81,7 @@ export function goBack(above: string): void {
 window.history.scrollRestoration = 'manual';
 window.addEventListener('popstate', (event) => {
   const next = window.location.pathname;
+  leaveField();
   scrolls.set(path, window.scrollY);
   const draw = () => {
     show(next);

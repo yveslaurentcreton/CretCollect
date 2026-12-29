@@ -5,6 +5,7 @@ import { copyOf, detailsOf, kindOf, kinds, summaryOfItem, type Language } from '
 import { setMoving, useIsMoving } from '../moving';
 import { Cover } from '../parts/Cover';
 import { showValue } from '../parts/Fields';
+import { anyFrame, frameOf } from '../parts/fit';
 import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
 import { Sheet } from '../parts/Sheet';
@@ -31,6 +32,8 @@ export const CollectionScreen = memo(function CollectionScreen() {
   const sorted = useMemo(() => sortItems(items, sort, language), [items, sort, language]);
   const found = useMemo(() => browse(sorted, question), [sorted, question]);
   const activeFilters = Object.values(filters).flat().length;
+  const present = useMemo(() => new Set(items.map((item) => item.kind)), [items]);
+  const [onlyKind = null] = present.size === 1 ? present : [kind];
   useEffect(() => prepareSearch(items), [items]);
 
   const choose = (next: Kind | null) => {
@@ -84,7 +87,7 @@ export const CollectionScreen = memo(function CollectionScreen() {
           <Icon name={view === 'shelf' ? 'list' : 'covers'} />
         </button>
       </div>
-      {found.length === 0 && isLoaded ? <p className="nothing">{t.nothingMatches}</p> : <Copies items={found} view={view} />}
+      {found.length === 0 && isLoaded ? <p className="nothing">{t.nothingMatches}</p> : <Copies items={found} view={view} frame={view === 'shelf' ? frameOf(onlyKind) : anyFrame} />}
       {isFiltering && (
         <FilterSheet items={kind === null ? items : items.filter((item) => item.kind === kind)} kind={kind} filters={filters} count={found.length} onChange={setFilters} onClose={() => setIsFiltering(false)} />
       )}
@@ -134,7 +137,7 @@ const drawnFirst = 30;
 const drawnMore = 45;
 
 // A long shelf is drawn piece by piece, always a few screens ahead of whoever scrolls.
-function Copies({ items, view }: { items: Item[]; view: 'shelf' | 'list' }) {
+function Copies({ items, view, frame }: { items: Item[]; view: 'shelf' | 'list'; frame: number }) {
   const t = useTexts();
   const language = useLanguage();
   const [drawn, setDrawn] = useState({ items, count: drawnFirst });
@@ -158,7 +161,7 @@ function Copies({ items, view }: { items: Item[]; view: 'shelf' | 'list' }) {
     <>
       <ul className={view} aria-label={t.collection}>
         {items.slice(0, count).map((item) => (
-          <Copy key={item.id} item={item} summary={summaryOfItem(item, season)} />
+          <Copy key={item.id} item={item} summary={summaryOfItem(item, season)} frame={frame} />
         ))}
       </ul>
       <div ref={end} />
@@ -166,14 +169,12 @@ function Copies({ items, view }: { items: Item[]; view: 'shelf' | 'list' }) {
   );
 }
 
-const Copy = memo(function Copy({ item, summary }: { item: Item; summary: string }) {
+const Copy = memo(function Copy({ item, summary, frame }: { item: Item; summary: string; frame: number }) {
   const isMoving = useIsMoving(item.id);
   return (
     <li>
       <Link to={`/items/${item.id}`} className="copy" onLeave={() => setMoving(item.id)}>
-        <span className="stand">
-          <Cover picture={item.picture} kind={item.kind} title={item.title} size="s" isMoving={isMoving} />
-        </span>
+        <Cover picture={item.picture} kind={item.kind} title={item.title} size="s" frame={frame} isMoving={isMoving} />
         <span className="caption">
           <strong>{item.title}</strong>
           <small>{summary}</small>

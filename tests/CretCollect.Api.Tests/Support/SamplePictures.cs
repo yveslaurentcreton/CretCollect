@@ -13,6 +13,22 @@ internal static class SamplePictures
         return data.ToArray();
     }
 
+    // A white picture with a teal part, as a JPEG, which is a little noisy where they meet.
+    public static byte[] OnWhite(int width, int height, params SKRectI[] parts)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(width, height));
+        surface.Canvas.Clear(SKColors.White);
+        using var teal = new SKPaint { Color = SKColors.Teal };
+        foreach (var part in parts)
+        {
+            surface.Canvas.DrawRect(part, teal);
+        }
+
+        using var image = surface.Snapshot();
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 75);
+        return data.ToArray();
+    }
+
     // As a phone stores it when it is held upright: the sensor's picture lies on its side, with a note to turn it a
     // quarter to the right. Its left half is red, so the upright picture is red at the top.
     public static byte[] PhotoOnItsSide(int width, int height)

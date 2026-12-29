@@ -2,7 +2,7 @@ using SkiaSharp;
 
 namespace Api.Pictures;
 
-// Decodes a picture and draws it again, upright and in the sizes that the screens need.
+// Decodes a picture and draws it again: upright, without the white around a box, and in the sizes that the screens need.
 internal sealed class PictureDrawing : IDisposable
 {
     // More than any scan or phone gives. It keeps a small file from unpacking into gigabytes.
@@ -31,7 +31,7 @@ internal sealed class PictureDrawing : IDisposable
 
         using var bitmap = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
         return codec.GetPixels(bitmap.Info, bitmap.GetPixels()) is SKCodecResult.Success or SKCodecResult.IncompleteInput
-            ? new PictureDrawing(Upright(bitmap, codec.EncodedOrigin))
+            ? new PictureDrawing(WithoutBorder(Upright(bitmap, codec.EncodedOrigin)))
             : null;
     }
 
@@ -61,6 +61,21 @@ internal sealed class PictureDrawing : IDisposable
         surface.Canvas.Clear(SKColors.White);
         surface.Canvas.DrawImage(_image, new SKRect(0, 0, width, height), Smooth);
         return surface.Snapshot();
+    }
+
+    private static SKImage WithoutBorder(SKImage image)
+    {
+        using var points = image.PeekPixels();
+        var inside = WhiteBorder.FindInside(points);
+        if (inside.Size == image.Info.Size)
+        {
+            return image;
+        }
+
+        using (image)
+        {
+            return image.Subset(inside);
+        }
     }
 
     // A phone stores a photo as its sensor saw it, and notes how it was held.

@@ -2,12 +2,11 @@ import { useState } from 'react';
 import type { Disagreement, FieldValue, FieldValues, Kind } from '../api';
 import { showBarcode } from '../barcode';
 import { showDate } from '../dates';
-import { copyOf, detailsOf, kinds, type Field, type Language } from '../fields';
+import { copyOf, detailsOf, kinds, type Changes, type Field, type Language } from '../fields';
+import { getState } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 import { Chips } from './Chips';
 import { FieldInput } from './FieldInput';
-
-export type Changes = Record<string, FieldValue | null>;
 
 // What is filled in most stands in sight; the rest opens, or is there when it holds something.
 const first = new Set(['completeness', 'condition', 'location', 'progress', 'rating']);
@@ -17,10 +16,12 @@ interface CopyFieldsProps {
   values: FieldValues;
   onChange: (change: Changes) => void;
   errors?: Readonly<Record<string, string[]>>;
+  // Everything in sight from the start.
+  isComplete?: boolean;
 }
 
-export function CopyFields({ kind, values, onChange, errors = {} }: CopyFieldsProps) {
-  const [isOpen, setIsOpen] = useState(false);
+export function CopyFields({ kind, values, onChange, errors = {}, isComplete = false }: CopyFieldsProps) {
+  const [isOpen, setIsOpen] = useState(isComplete);
   const t = useTexts();
   const fields = copyOf(kind);
   const shown = fields.filter(({ key }) => isOpen || first.has(key) || values[key] !== undefined);
@@ -97,32 +98,12 @@ export function showValue(field: Field, value: FieldValue, language: Language): 
       return showDate(String(value), language);
     case 'choice':
       return field.choices?.find(({ key }) => key === value)?.name[language] ?? String(value);
+    case 'price':
+      return showPrice(Number(value), getState().about?.currency, language);
     default:
       return `${Array.isArray(value) ? value.join(', ') : value}${field.unit ? ` ${field.unit}` : ''}`;
   }
 }
 
-// Only what is known: an empty line says nothing.
-export function DetailList({ kind, details, barcode }: { kind: Kind; details: FieldValues; barcode: string | null }) {
-  const t = useTexts();
-  const language = useLanguage();
-  return (
-    <dl className="details">
-      {detailsOf(kind).map((field) => {
-        const value = details[field.key];
-        return value === undefined ? null : (
-          <div key={field.key}>
-            <dt>{field.name[language]}</dt>
-            <dd>{showValue(field, value, language)}</dd>
-          </div>
-        );
-      })}
-      {barcode && (
-        <div>
-          <dt>{t.barcode}</dt>
-          <dd className="digits">{showBarcode(barcode)}</dd>
-        </div>
-      )}
-    </dl>
-  );
-}
+const showPrice = (price: number, currency: string | undefined, language: Language): string =>
+  price.toLocaleString(language, currency === undefined ? { minimumFractionDigits: 2 } : { style: 'currency', currency });

@@ -1,7 +1,8 @@
-import { api, ApiError, type Code, type Entry, type FieldValue, type Item, type ItemInput, type Kind } from './api';
+import { api, ApiError, type Code, type Entry, type FieldValue, type Item, type ItemInput, type Kind, type Picture } from './api';
 import { readBarcode, isBook } from './barcode';
 import { createId } from './id';
 import { preferences } from './preferences';
+import { navigate } from './router';
 import { dropItem, getState, putEntry, putItem } from './store/store';
 import { enter, keepCollection } from './store/sync';
 import { languageOf, textsIn } from './texts';
@@ -30,30 +31,48 @@ export function enterCodes(lines: string[], kind: Kind | null): void {
   enter(lines.map((text) => ({ id: createId(), text, kind, copy: preferences().scanCopy })));
 }
 
-export async function changeItem(item: Item, change: ItemInput): Promise<boolean> {
-  putItem(preview(item, change));
+export async function changeItem(item: Item, change: ItemInput, picture: Picture | null): Promise<Item | ApiError> {
+  putItem(preview(item, change, picture));
   try {
-    putItem(await api.changeItem(item.id, change));
+    const changed = await api.changeItem(item.id, change);
+    putItem(changed);
     keepCollection();
-    return true;
+    return changed;
   } catch (error) {
     putItem(item);
-    tellProblem(error);
-    return false;
+    return toldOrFields(error);
   }
+}
+
+// What a form shows beside its fields when the service refuses it. Any other problem is told at once.
+function toldOrFields(error: unknown): ApiError {
+  if (!(error instanceof ApiError) || error.isConnection) {
+    tellProblem(error);
+  }
+
+  return error as ApiError;
 }
 
 const merge = (values: Item['copy'], change: Record<string, FieldValue | null> | undefined): Item['copy'] =>
   Object.fromEntries(Object.entries({ ...values, ...change }).filter((entry): entry is [string, FieldValue] => entry[1] !== null && entry[1] !== ''));
 
-const preview = (item: Item, change: ItemInput): Item => ({
+const preview = (item: Item, change: ItemInput, picture: Picture | null): Item => ({
   ...item,
   kind: change.kind ?? item.kind,
   title: change.title ?? item.title,
-  picture: change.pictureId === '' ? null : item.picture,
+  picture,
   details: merge(item.details, change.details),
   copy: merge(item.copy, change.copy),
 });
+
+// For whoever left a form without saving.
+export function tellUnsaved(id: string): void {
+  const goOn = () => {
+    hideToast();
+    navigate(`/items/${id}/edit`);
+  };
+  showToast({ text: texts().unsaved, action: { name: texts().goOnEditing, run: goOn } });
+}
 
 export async function deleteItem(item: Item): Promise<boolean> {
   try {
@@ -93,12 +112,7 @@ export async function keepEntry(entry: Entry, input: ItemInput): Promise<Item | 
     return item;
   } catch (error) {
     putEntry(entry);
-    if (error instanceof ApiError && !error.isConnection) {
-      return error;
-    }
-
-    tellProblem(error);
-    return error as ApiError;
+    return toldOrFields(error);
   }
 }
 
@@ -146,18 +160,13 @@ export async function addItem(input: ItemInput): Promise<Item | ApiError> {
     showToast({ text: texts().kept(item.title) });
     return item;
   } catch (error) {
-    if (error instanceof ApiError && !error.isConnection) {
-      return error;
-    }
-
-    tellProblem(error);
-    return error as ApiError;
+    return toldOrFields(error);
   }
 }
 
-export async function addPicture(file: Blob): Promise<string | null> {
+export async function addPicture(file: Blob): Promise<Picture | null> {
   try {
-    return (await api.addPicture(file)).id;
+    return await api.addPicture(file);
   } catch (error) {
     if (error instanceof ApiError && error.status === 400) {
       showToast({ text: texts().notAPicture, isProblem: true });

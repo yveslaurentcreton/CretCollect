@@ -1,111 +1,85 @@
-import { useEffect, useState, type CSSProperties } from 'react';
-import { changeItem, deleteItem } from '../actions';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { api, type Item, type Source } from '../api';
-import { showBarcode } from '../barcode';
 import { showDate } from '../dates';
-import { detailsOf, kindOf, summaryOfItem } from '../fields';
+import { unsaved } from '../editing';
+import { copyOf, detailsOf, kindOf, summaryOfItem } from '../fields';
 import { setMoving } from '../moving';
 import { Cover } from '../parts/Cover';
-import { CoverSheet } from '../parts/CoverSheet';
-import { CopyFields, DetailFields, DetailList, type ItemValues } from '../parts/Fields';
+import { Facts } from '../parts/Facts';
 import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
-import { Sheet } from '../parts/Sheet';
-import { goBack, navigate } from '../router';
+import { goBack } from '../router';
 import { useItem, useStore } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 
+// Everything about one copy, to read. Changing it has a screen of its own.
 export function ItemScreen({ id }: { id: string }) {
-  const t = useTexts();
   const item = useItem(id);
-  const isLoaded = useStore((state) => state.isLoaded);
-  if (item === undefined) {
-    return isLoaded ? (
-      <div className="empty">
-        <p>{t.itemGone}</p>
-        <Link to="/" className="button">
-          {t.collection}
-        </Link>
-      </div>
-    ) : null;
-  }
+  return item === undefined ? <ItemGone /> : <ItemPage item={item} />;
+}
 
-  return <ItemPage item={item} />;
+export function ItemGone() {
+  const t = useTexts();
+  const isLoaded = useStore((state) => state.isLoaded);
+  return isLoaded ? (
+    <div className="empty">
+      <p>{t.itemGone}</p>
+      <Link to="/" className="button">
+        {t.collection}
+      </Link>
+    </div>
+  ) : null;
 }
 
 function ItemPage({ item }: { item: Item }) {
   const t = useTexts();
   const language = useLanguage();
-  const [open, setOpen] = useState<'cover' | 'delete' | null>(null);
-  const [draft, setDraft] = useState<ItemValues | null>(null);
   const others = useStore((state) => state.items);
   const copies = item.barcode === null ? [] : others.filter((other) => other.barcode === item.barcode && other.id !== item.id);
   const season = detailsOf('film').find(({ key }) => key === 'season')?.name[language] ?? '';
-
-  const save = async () => {
-    if (draft === null) {
-      return;
-    }
-
-    const known = new Set([...Object.keys(item.details), ...Object.keys(draft.details)]);
-    const details = Object.fromEntries([...known].map((key) => [key, draft.details[key] ?? null]));
-    if (await changeItem(item, { kind: draft.kind, title: draft.title, barcode: draft.barcode, details })) {
-      setDraft(null);
-    }
-  };
-
+  const toEdit = (content: ReactNode, className: string) => (
+    <Link to={`/items/${item.id}/edit`} className={className} onLeave={() => unsaved.delete(item.id)}>
+      {content}
+    </Link>
+  );
   return (
     <article className="item" style={{ '--glow': item.picture?.color ?? 'transparent' } as CSSProperties}>
       <header className="screen-top over">
         <button type="button" className="round" aria-label={t.back} onClick={() => goBack('/')}>
           <Icon name="back" />
         </button>
-        <button type="button" className="round" aria-label={t.delete} onClick={() => setOpen('delete')}>
-          <Icon name="remove" />
-        </button>
+        {toEdit(
+          <>
+            <Icon name="edit" />
+            {t.edit}
+          </>,
+          'button',
+        )}
       </header>
       <div className="stage">
-        <button type="button" className="cover-button" aria-label={t.changeCover} onClick={() => setOpen('cover')}>
-          <Cover picture={item.picture} kind={item.kind} title={item.title} size="l" alt={item.title} isMoving />
-        </button>
+        <Cover picture={item.picture} kind={item.kind} title={item.title} size="l" alt={item.title} isMoving />
       </div>
       <div className="sheet-like">
         <div className="heading">
           <h1>{item.title}</h1>
           <p className="summary">{summaryOfItem(item, season) || kindOf(item.kind).name[language]}</p>
         </div>
-        <section className="part">
+        <section className="about">
           <h2>{t.myCopy}</h2>
-          <CopyFields kind={item.kind} values={item.copy} onChange={(copy) => void changeItem(item, { copy })} />
-        </section>
-        <section className="part">
-          <header>
-            <h2>{t.details}</h2>
-            {draft === null && (
-              <button type="button" className="quiet" onClick={() => setDraft({ kind: item.kind, title: item.title, barcode: item.barcode ?? '', details: item.details })}>
-                <Icon name="edit" />
-                {t.edit}
-              </button>
-            )}
-          </header>
-          {draft === null ? (
-            <DetailList kind={item.kind} details={item.details} barcode={item.barcode} />
+          {Object.keys(item.copy).length > 0 ? (
+            <Facts fields={copyOf(item.kind)} values={item.copy} />
           ) : (
-            <>
-              <DetailFields values={draft} onChange={({ details, ...rest }) => setDraft((previous) => previous && { ...previous, ...rest, details: withChanges(previous.details, details) })} />
-              <div className="form-actions">
-                <button type="button" onClick={() => setDraft(null)}>
-                  {t.cancel}
-                </button>
-                <button type="button" className="primary" disabled={draft.title === ''} onClick={() => void save()}>
-                  {t.save}
-                </button>
-              </div>
-            </>
+            <p>
+              {t.nothingAboutCopy} {toEdit(t.fillInCopy, 'more')}
+            </p>
           )}
         </section>
+        <section className="about">
+          <h2>{t.details}</h2>
+          <Facts fields={detailsOf(item.kind)} values={item.details} barcode={item.barcode} />
+        </section>
         {copies.length > 0 && (
-          <section className="part">
+          <section className="about">
             <h2>{t.otherCopies}</h2>
             <ul className="links">
               {copies.map((copy) => (
@@ -119,38 +93,11 @@ function ItemPage({ item }: { item: Item }) {
           </section>
         )}
         <Sources id={item.id} />
-        <p className="footnote">
-          {t.addedOn(showDate(item.addedAt.slice(0, 10), language))}
-          {item.barcode && <span className="visually-hidden">{showBarcode(item.barcode)}</span>}
-        </p>
+        <p className="footnote">{t.addedOn(showDate(item.addedAt.slice(0, 10), language))}</p>
       </div>
-      {open === 'cover' && <CoverSheet hasPicture={item.picture !== null} onChoose={(pictureId) => void changeItem(item, { pictureId })} onClose={() => setOpen(null)} />}
-      {open === 'delete' && (
-        <Sheet title={t.deleteTitle(item.title)} onClose={() => setOpen(null)}>
-          <p>{t.deleteText}</p>
-          <footer className="sheet-actions">
-            <button type="button" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
-              {t.cancel}
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => {
-                setOpen(null);
-                void deleteItem(item).then((isDeleted) => isDeleted && navigate('/', { replace: true, kind: 'back' }));
-              }}
-            >
-              {t.delete}
-            </button>
-          </footer>
-        </Sheet>
-      )}
     </article>
   );
 }
-
-export const withChanges = (values: Item['details'], changes: Record<string, Item['details'][string] | null> | undefined): Item['details'] =>
-  Object.fromEntries(Object.entries({ ...values, ...changes }).filter((entry): entry is [string, Item['details'][string]] => entry[1] !== null));
 
 function Sources({ id }: { id: string }) {
   const [sources, setSources] = useState<Source[]>([]);
@@ -171,8 +118,11 @@ function Sources({ id }: { id: string }) {
 export function SourceList({ sources }: { sources: Source[] }) {
   const t = useTexts();
   return sources.length === 0 ? null : (
-    <section className="part">
-      <h2>{t.foundOn}</h2>
+    <details className="about sources">
+      <summary>
+        {t.foundOn} {t.pages(sources.length)}
+        <Icon name="down" />
+      </summary>
       <ul className="links">
         {sources.map(({ url, title }) => (
           <li key={url}>
@@ -182,6 +132,6 @@ export function SourceList({ sources }: { sources: Source[] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

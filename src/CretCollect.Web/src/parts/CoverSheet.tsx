@@ -1,12 +1,13 @@
 import { useState, type ChangeEvent } from 'react';
 import { addPicture } from '../actions';
+import type { Picture } from '../api';
 import { useTexts } from '../texts';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 
 interface CoverSheetProps {
   hasPicture: boolean;
-  onChoose: (pictureId: string) => void;
+  onChoose: (picture: Picture | null) => void;
   onClose: () => void;
 }
 
@@ -21,10 +22,10 @@ export function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
     }
 
     setIsBusy(true);
-    const id = await addPicture(await smaller(file));
+    const picture = await addPicture(await smaller(file));
     setIsBusy(false);
-    if (id !== null) {
-      onChoose(id);
+    if (picture !== null) {
+      onChoose(picture);
       onClose();
     }
   };
@@ -47,7 +48,7 @@ export function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
             className="danger"
             disabled={isBusy}
             onClick={() => {
-              onChoose('');
+              onChoose(null);
               onClose();
             }}
           >
