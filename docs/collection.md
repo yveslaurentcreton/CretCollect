@@ -1,6 +1,8 @@
 # Your collection
 
-Every cover stands on the shelf in its own shape. Press one to see everything about it.
+All covers have the same size, so many of them are easy to look over. One with another
+shape, such as an album between games, stands in its place whole. Press a cover to see
+everything about it.
 
 ## Finding something
 
@@ -12,21 +14,26 @@ Every cover stands on the shelf in its own shape. Press one to see everything ab
   without "The", "A", "De", "Het" and "Een" in front.
 - The button at the right switches between covers and a list.
 
-## Your copy
+## Reading and changing
 
-**My copy** is about the one on your shelf: whether it is complete, its condition, its
-place, what you paid, your rating, and whether you played, watched or read it. What you
-press there is kept at once, and shown on your other devices.
+An item opens to read: everything that is known about it, and at the bottom the pages
+where it was found. What is not filled in stays out.
 
-## Changing the rest
+**Edit** makes a form of it, in two parts:
 
-**Edit** beside **Details** changes the title, the kind and all other
-[fields](fields.md). Fields such as the platform propose what you used before, and accept
-anything else.
+- **My copy** is about the one on your shelf: whether it is complete, its condition, its
+  place, what you paid, your rating, and whether you played, watched or read it.
+- **Details** are the title, the kind and all other [fields](fields.md). Fields such as
+  the platform propose what you used before, and accept anything else.
 
-Press the cover to replace it by a photo or a picture of your own.
+Press the cover there to replace it by a photo or a picture of your own. The white that
+shops leave around a box is cut off by itself.
 
-Deleting asks first, because it cannot be undone.
+**Save** keeps your changes, and shows them on your other devices. When you go back
+without saving, a message offers to go on for as long as it is in sight.
+
+**Delete from the collection** stands below the form. It asks first, because it cannot be
+undone.
 
 ## Taking your data along
 

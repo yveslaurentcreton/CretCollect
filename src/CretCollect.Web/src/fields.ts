@@ -44,6 +44,15 @@ export const kindOf = (kind: Kind): KindDefinition => kinds.find(({ key }) => ke
 
 export const isEmpty = (value: FieldValue | null | undefined): boolean => value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0);
 
+// What was filled in for one kind may not exist for the kind that was chosen after that.
+export const only = <T>(fields: Field[], values: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(values).filter(([key]) => fields.some((field) => field.key === key)));
+
+// Null for what was taken away.
+export type Changes = Readonly<Record<string, FieldValue | null>>;
+
+export const withChanges = (values: FieldValues, changes: Changes = {}): FieldValues =>
+  Object.fromEntries(Object.entries({ ...values, ...changes }).filter((entry): entry is [string, FieldValue] => entry[1] !== null));
+
 // The values of a field as separate texts, so a list and a single value can be handled alike.
 export function textsOf(values: FieldValues, key: string): string[] {
   const value = values[key];

@@ -11,13 +11,16 @@ const isExpected = (text) => /ERR_INTERNET_DISCONNECTED|WebKit encountered an in
 
 // Every test starts with an empty collection, and fails when the browser reports an error or asks another host.
 const test = base.extend({
+  // For a test that fills in something wrong: the browser reports every refusal of the service as an error.
+  isRefused: [false, { option: true }],
   // On the machine itself a browser gives the camera without https.
   baseURL: async ({}, use, { parallelIndex }) => use(`http://localhost:${portsOf(parallelIndex).app}`),
   standIn: async ({}, use, { parallelIndex }) => use((settings) => fetch(`http://127.0.0.1:${portsOf(parallelIndex).standIn}/control`, { method: 'POST', body: JSON.stringify(settings) })),
-  page: async ({ page, baseURL, request, standIn, browserName }, use) => {
+  page: async ({ page, baseURL, request, standIn, browserName, isRefused }, use) => {
     const problems = [];
+    const isFine = (text) => isExpected(text) || (isRefused && /status of 400/.test(text));
     page.on('pageerror', (error) => problems.push(error.message));
-    page.on('console', (message) => message.type() === 'error' && !isExpected(message.text()) && problems.push(message.text()));
+    page.on('console', (message) => message.type() === 'error' && !isFine(message.text()) && problems.push(message.text()));
     page.on('request', (sent) => !sent.url().startsWith(baseURL) && !/^(blob|data):/.test(sent.url()) && problems.push(`Asked ${sent.url()}`));
     await standIn({ mode: 'normal', delay: 300 });
     await clear(request);
@@ -72,7 +75,7 @@ test('several versions: the chosen one is looked up and kept', async ({ page, re
   await page.getByRole('button', { name: 'French SLES-99107' }).click();
 
   await expect(page.getByRole('button', { name: 'French SLES-99107' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.details')).toContainText('SLES-99107');
+  await expect(page.locator('.facts')).toContainText('SLES-99107');
   await page.getByRole('button', { name: 'Complete', exact: true }).click();
   await page.getByRole('button', { name: 'Add to collection' }).click();
 
@@ -201,6 +204,20 @@ test('the collection is searched, filtered and sorted', async ({ page, request }
   await expect(shelf.getByRole('listitem')).toHaveText([/Night Ferry Express/]);
 });
 
+test('covers of every shape get one size, and those of one kind the shape of that kind', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour', 'Orbit Janitor', 'Moss & Ember', 'The Umbrella Thieves', 'Harbour Lamps', 'The Salt Ledger']);
+  await page.goto('/');
+  const covers = page.locator('.shelf .cover');
+  await expect(covers).toHaveCount(6);
+  const sizes = () => covers.evaluateAll((all) => [...new Set(all.map((cover) => cover.getBoundingClientRect()).map(({ width, height }) => `${Math.round(width)} x ${Math.round(height)}`))]);
+  expect(await sizes()).toHaveLength(1);
+
+  await page.getByRole('button', { name: /^Music/ }).click();
+  await expect(covers).toHaveCount(1);
+  const [music] = await sizes();
+  expect(music.split(' x ')[0]).toBe(music.split(' x ')[1]);
+});
+
 test('a change is there at once, also on another device', async ({ page, context, request }) => {
   await keep(request, ['Sky Harbour']);
   const other = await context.newPage();
@@ -209,19 +226,66 @@ test('a change is there at once, also on another device', async ({ page, context
 
   await page.goto('/');
   await page.getByRole('link', { name: /Sky Harbour/ }).click();
+  await expect(page.getByText('Nothing is filled in yet')).toBeVisible();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Loose' }).click();
   await page.getByRole('button', { name: '4 of 5' }).click();
   await page.getByLabel('Location').fill('Living room');
-  await page.getByLabel('Location').press('Enter');
-  await expect(other.getByRole('button', { name: 'Loose' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(other.getByRole('button', { name: '4 of 5' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(other.getByLabel('Location')).toHaveValue('Living room');
-
-  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Price paid').fill('12,5');
   await page.getByLabel('Title', { exact: true }).fill('Sky Harbour II');
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(other.getByRole('heading', { name: 'Sky Harbour II' })).toBeVisible();
+  for (const screen of [page, other]) {
+    await expect(screen.getByRole('heading', { name: 'Sky Harbour II' })).toBeVisible();
+    await expect(screen.locator('.facts').first()).toHaveText(/Loose.*Living room.*€12.50/);
+    await expect(screen.getByRole('img', { name: '4 of 5' })).toBeVisible();
+    await expect(screen.getByRole('textbox')).toHaveCount(0);
+  }
+
   await other.close();
+});
+
+test('whoever goes back without saving can go on where they were', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour']);
+  await page.goto('/');
+  await page.getByRole('link', { name: /Sky Harbour/ }).click();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
+  await expect(page.getByText('Your changes are not saved.')).toBeHidden();
+
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+
+  // Straight from the field, as with the back button of a phone.
+  await page.getByLabel('Publisher').fill('Fabrikam');
+  await page.goBack();
+  await expect(page.locator('.facts')).toContainText('Contoso Games');
+  await page.getByRole('button', { name: 'Go on editing' }).click();
+  await expect(page.getByLabel('Publisher')).toHaveValue('Fabrikam');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.facts')).toContainText('Fabrikam');
+  await expect(page.getByText('Your changes are not saved.')).toBeHidden();
+});
+
+test.describe('with a mistake', () => {
+  test.use({ isRefused: true });
+
+  test('another kind keeps the fields that it has as well, and a mistake is pointed out', async ({ page, request }) => {
+    await keep(request, ['Sky Harbour']);
+    await page.goto('/');
+    await page.getByRole('link', { name: /Sky Harbour/ }).click();
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('Region').fill('NTSC-U');
+    await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Film or series' }).click();
+    await page.getByLabel('Barcode').fill('9520000101016');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('This is not a valid barcode. Check the digits.')).toBeVisible();
+    await page.getByLabel('Barcode').fill('');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.facts')).toContainText('PEGI 7');
+    const { items } = await (await request.get('/api/items')).json();
+    expect(items[0]).toMatchObject({ kind: 'film', barcode: null, details: { genre: ['Adventure'], ageRating: 'PEGI 7' } });
+    expect(Object.keys(items[0].details)).not.toContain('platform');
+  });
 });
 
 test('one\'s own photo becomes the cover, and an item is deleted after a question', async ({ page, request }) => {
@@ -229,14 +293,20 @@ test('one\'s own photo becomes the cover, and an item is deleted after a questio
   await page.goto('/');
   await page.getByRole('link', { name: /Contoso Controller Pro/ }).click();
   const before = await page.locator('.stage img').getAttribute('src');
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Change the cover' }).click();
   await page.getByLabel('Choose a picture').setInputFiles(fileURLToPath(new URL('./sample/covers/slow-machinery.webp', import.meta.url)));
   await expect(page.locator('.stage img')).not.toHaveAttribute('src', before);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
+  await expect(page.locator('.stage img')).not.toHaveAttribute('src', before);
 
-  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete from the collection' }).click();
   await expect(page.getByRole('heading', { name: 'Delete Contoso Controller Pro?' })).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByRole('heading', { name: 'Your collection starts here' })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/');
 });
 
 test('without a connection the collection opens and scanning goes on', async ({ page, context, request }) => {
@@ -287,14 +357,15 @@ test.describe('on a slow connection', () => {
   });
 });
 
-test('no screen is wider than the phone, however long the texts are', async ({ page, request }) => {
-  await keep(request, ['A Field Guide to Quiet Clouds']);
+test('no screen is wider than a small phone, however long the texts are', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await keep(request, ['A Field Guide to Quiet Clouds', 'Harbour Lamps']);
   await enter(request, ['Lantern Tactics', 'Fjord Riders 98', 'A title without a single space:'.replaceAll(' ', '-').repeat(4)]);
   const { items } = await (await request.get('/api/items')).json();
   await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.every(({ state }) => state === 'check' || state === 'notFound')).toBe(true);
   const { entries } = await (await request.get('/api/queue')).json();
   await request.patch(`/api/items/${items[0].id}`, { data: { title: 'Clouds'.repeat(20), copy: { location: 'Attic'.repeat(20), tags: ['one', 'Two words'.repeat(9)], notes: 'x'.repeat(300) } } });
-  for (const path of ['/', `/items/${items[0].id}`, '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings']) {
+  for (const path of ['/', ...items.flatMap(({ id }) => [`/items/${id}`, `/items/${id}/edit`]), '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings']) {
     await page.goto(path);
     await page.locator('main').waitFor({ state: 'attached' });
     await page.waitForTimeout(250);

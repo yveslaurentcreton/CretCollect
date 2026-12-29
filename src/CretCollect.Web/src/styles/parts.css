@@ -42,12 +42,17 @@
 
 /* Covers. --stand is how high one may be, --ratio its width by its height. */
 .cover { position: relative; display: block; background-size: cover; flex: none; width: min(100%, calc(var(--stand) * var(--ratio))); aspect-ratio: var(--ratio); overflow: hidden; border-radius: 3px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 16px -8px rgb(0 0 0 / 0.5); }
-.cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 2px 0 1px -1px rgb(255 255 255 / 0.2); }
+.cover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
 .cover img { width: 100%; height: 100%; object-fit: cover; }
 .cover.blank { display: grid; align-content: center; justify-items: center; gap: 6px; padding: 8px; background: var(--sunken); color: var(--quiet); font-size: 12px; font-weight: 600; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
 .cover.blank span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
-.waiting-cover { display: grid; place-items: center; flex: none; width: calc(var(--stand) * 0.72); height: var(--stand); border-radius: 4px; background: var(--sunken); color: var(--quiet); }
-.thumb { --stand: 60px; display: grid; place-items: center; flex: none; width: 56px; height: 60px; }
+/* One size for all: a cover fills its frame, or stands in it on a blurred copy of itself. */
+.cover.framed { display: grid; grid-template: 100% / 100%; place-items: center; }
+.cover.framed img { position: relative; max-width: none; object-fit: fill; }
+.cover.framed .around { position: absolute; inset: -20%; background: center / cover; filter: blur(14px) brightness(0.8); }
+.cover.framed .whole { box-shadow: 0 0 10px rgb(0 0 0 / 0.35); }
+.waiting-cover { display: grid; place-items: center; flex: none; width: calc(var(--stand) * 0.78); height: var(--stand); border-radius: 3px; background: var(--sunken); color: var(--quiet); }
+.thumb { --stand: 60px; display: grid; place-items: center; flex: none; width: 47px; height: 60px; }
 .caption { display: grid; min-width: 0; align-content: center; }
 .caption strong { font-weight: 600; line-height: 1.25; }
 .caption small { overflow: hidden; color: var(--quiet); text-overflow: ellipsis; white-space: nowrap; }
@@ -86,11 +91,16 @@
 .rating button[aria-pressed='true'] { color: var(--accent-fill); }
 .rating button[aria-pressed='true'] path { fill: currentColor; }
 
-.details { display: grid; }
-.details > div { display: grid; grid-template-columns: minmax(110px, 2fr) 3fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
-.details > div:first-child { border-top: 0; padding-top: 0; }
-.details dt { color: var(--quiet); font-size: 15px; }
-.details dd { overflow-wrap: anywhere; }
+/* What is known, to read: short things beside each other, long ones over the whole width. */
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 14px 18px; }
+.facts > div { min-width: 0; }
+.facts .long { grid-column: 1 / -1; }
+.facts dt { color: var(--quiet); font-size: 13.5px; }
+.facts dd { overflow-wrap: anywhere; white-space: pre-line; }
+.stars { display: inline-flex; margin-left: -2px; color: var(--line-strong); }
+.stars .icon { display: block; width: 21px; height: 21px; }
+.stars [data-on] { color: var(--accent-fill); }
+.stars [data-on] path { fill: currentColor; }
 .links { display: grid; grid-template-columns: minmax(0, 1fr); }
 .links a { display: block; padding: 9px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

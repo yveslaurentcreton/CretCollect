@@ -1,34 +1,30 @@
 import { useState, type CSSProperties } from 'react';
 import { chooseVersion, keepEntry, removeEntry, searchAgain } from '../actions';
-import { ApiError, type Doubt, type Entry, type FieldValue, type Kind, type ProposedPicture } from '../api';
+import { ApiError, type Doubt, type Entry, type FieldValue, type Kind, type Picture, type ProposedPicture } from '../api';
 import { looksLikeBarcode, showBarcode } from '../barcode';
-import { detailsOf, kindOf, kinds, summaryOf } from '../fields';
+import { noChanges, type ItemChanges } from '../editing';
+import { copyOf, detailsOf, kindOf, kinds, only, summaryOf, withChanges } from '../fields';
 import { setMoving } from '../moving';
 import { Chips } from '../parts/Chips';
 import { Cover } from '../parts/Cover';
 import { CoverSheet } from '../parts/CoverSheet';
-import { CopyFields, DetailFields, DetailList, showValue, type Changes, type ItemValues } from '../parts/Fields';
+import { Facts } from '../parts/Facts';
+import { CopyFields, DetailFields, showValue, type ItemValues } from '../parts/Fields';
 import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
 import { goBack, navigate } from '../router';
 import { useEntry, useStore } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
-import { SourceList, withChanges } from './ItemScreen';
+import { SourceList } from './ItemScreen';
 import { isBusy, isProblem, stateOf } from './QueueScreen';
 
 // What the user changed about an entry. It is remembered while the app is open, so stepping back loses nothing.
-interface Draft {
-  kind?: Kind;
-  title?: string;
-  barcode?: string;
-  pictureId?: string;
-  details: Changes;
-  copy: Changes;
+interface Draft extends ItemChanges {
   // Questions that the user answered.
   settled: Doubt[];
 }
 
-const blank: Draft = { details: {}, copy: {}, settled: [] };
+const blank: Draft = { ...noChanges, settled: [] };
 const drafts = new Map<string, Draft>();
 
 export function ReviewScreen({ id }: { id: string }) {
@@ -74,7 +70,7 @@ function Review({ entry }: { entry: Entry }) {
     details: withChanges(proposal?.details ?? {}, draft.details),
   };
   const pictures = proposal?.pictures ?? [];
-  const picture = pictures.find((proposed) => proposed.picture.id === draft.pictureId)?.picture ?? (draft.pictureId === undefined ? (pictures[0]?.picture ?? null) : ownPicture(draft.pictureId));
+  const picture = draft.picture === undefined ? (pictures[0]?.picture ?? null) : draft.picture;
   const open = (proposal?.doubts ?? []).filter((doubt) => !draft.settled.includes(doubt));
   const settle = (doubt: Doubt) => [...new Set([...draft.settled, doubt])];
   const season = detailsOf('film').find(({ key }) => key === 'season')?.name[language] ?? '';
@@ -96,14 +92,14 @@ function Review({ entry }: { entry: Entry }) {
   };
 
   const keep = async () => {
-    const { kind: chosenKind, barcode, pictureId, details, copy } = draft;
+    const { kind: chosenKind, barcode } = draft;
     const kept = keepEntry(entry, {
       title: values.title,
-      details,
-      copy,
+      details: only(detailsOf(kind), draft.details),
+      copy: only(copyOf(kind), draft.copy),
       ...(chosenKind && { kind: chosenKind }),
       ...(barcode !== undefined && { barcode }),
-      ...(pictureId !== undefined && { pictureId }),
+      ...(draft.picture !== undefined && { pictureId: draft.picture?.id ?? '' }),
     });
     goOn();
     const result = await kept;
@@ -149,7 +145,7 @@ function Review({ entry }: { entry: Entry }) {
             pictures={pictures}
             chosen={picture?.id ?? null}
             isQuestion={open.includes('cover')}
-            onChoose={(pictureId) => edit({ pictureId, settled: settle('cover') })}
+            onChoose={(chosen) => edit({ picture: chosen, settled: settle('cover') })}
           />
         )}
       </div>
@@ -256,7 +252,7 @@ function Review({ entry }: { entry: Entry }) {
                 errors={errors}
               />
             ) : (
-              <DetailList kind={kind} details={values.details} barcode={values.barcode || null} />
+              <Facts fields={detailsOf(kind)} values={values.details} barcode={values.barcode} />
             )}
           </section>
         )}
@@ -277,13 +273,10 @@ function Review({ entry }: { entry: Entry }) {
           {t.keep}
         </button>
       </footer>
-      {isChoosingCover && <CoverSheet hasPicture={picture !== null} onChoose={(pictureId) => edit({ pictureId, settled: settle('cover') })} onClose={() => setIsChoosingCover(false)} />}
+      {isChoosingCover && <CoverSheet hasPicture={picture !== null} onChoose={(chosen) => edit({ picture: chosen, settled: settle('cover') })} onClose={() => setIsChoosingCover(false)} />}
     </article>
   );
 }
-
-// A photo that was just taken: its size is not known here, and not needed.
-const ownPicture = (id: string) => (id === '' ? null : { id, width: 3, height: 4, color: '#808080' });
 
 // The next one to look at: first what needs a choice, then what was not found.
 function useNext(id: string): (Entry & { left: number }) | undefined {
@@ -317,7 +310,7 @@ interface CoverChoiceProps {
   pictures: ProposedPicture[];
   chosen: string | null;
   isQuestion: boolean;
-  onChoose: (pictureId: string) => void;
+  onChoose: (picture: Picture) => void;
 }
 
 function CoverChoice({ pictures, chosen, isQuestion, onChoose }: CoverChoiceProps) {
@@ -328,7 +321,7 @@ function CoverChoice({ pictures, chosen, isQuestion, onChoose }: CoverChoiceProp
       {isQuestion && <h2>{t.whichCover}</h2>}
       <div className="cover-row" role="group" aria-label={t.covers}>
         {pictures.map(({ picture, match, seen }, index) => (
-          <button key={picture.id} type="button" aria-pressed={picture.id === chosen && !isQuestion} aria-label={[index + 1, match && t.coverMatch[match], seen].filter(Boolean).join(', ')} onClick={() => onChoose(picture.id)}>
+          <button key={picture.id} type="button" aria-pressed={picture.id === chosen && !isQuestion} aria-label={[index + 1, match && t.coverMatch[match], seen].filter(Boolean).join(', ')} onClick={() => onChoose(picture)}>
             <Cover picture={picture} kind="other" title="" size="s" />
           </button>
         ))}

@@ -10,6 +10,7 @@ import { partOf, usePath } from './router';
 import { listenToHandScanner } from './scanner/handScanner';
 import { prepareSound, signalKnown, signalNew } from './scanner/signals';
 import { CollectionScreen } from './screens/CollectionScreen';
+import { EditScreen } from './screens/EditScreen';
 import { ItemScreen } from './screens/ItemScreen';
 import { QueueScreen } from './screens/QueueScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
@@ -28,6 +29,7 @@ export function App() {
   const language = useLanguage();
   const section = partOf(path, 0) ?? '';
   const id = partOf(path, 1);
+  const isEditing = partOf(path, 2) === 'edit';
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -52,7 +54,7 @@ export function App() {
           <CollectionScreen />
         </div>
         <Suspense fallback={null}>
-          <Screen section={section} id={id} />
+          <Screen section={section} id={id} isEditing={isEditing} />
         </Suspense>
       </main>
       <ToastBar />
@@ -60,13 +62,13 @@ export function App() {
   );
 }
 
-function Screen({ section, id }: { section: string; id: string | undefined }) {
+function Screen({ section, id, isEditing }: { section: string; id: string | undefined; isEditing: boolean }) {
   const t = useTexts();
   switch (section) {
     case '':
       return null;
     case 'items':
-      return <ItemScreen key={id} id={id ?? ''} />;
+      return isEditing ? <EditScreen key={id} id={id ?? ''} /> : <ItemScreen key={id} id={id ?? ''} />;
     case 'queue':
       return id === undefined ? <QueueScreen /> : <ReviewScreen id={id} />;
     case 'scan':
