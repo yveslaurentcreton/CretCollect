@@ -7,8 +7,8 @@ import { Count } from '../parts/Count';
 import { Cover } from '../parts/Cover';
 import { CopyFields } from '../parts/Fields';
 import { anyFrame } from '../parts/fit';
-import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
+import { Pick } from '../parts/Pick';
 import { Sheet } from '../parts/Sheet';
 import { prefer, usePreferences } from '../preferences';
 import { readPhoto } from '../scanner/reader';
@@ -96,20 +96,12 @@ export function ScanScreen() {
           ))}
         </ul>
         <div className="tools">
-          <label className="pick">
-            <span className="visually-hidden">{t.whatDoYouScan}</span>
-            <select value={scanKind ?? ''} onChange={(event) => prefer({ scanKind: (event.target.value || null) as Kind | null })}>
-              <option value="">{t.anything}</option>
-              {kinds
-                .filter(({ key }) => key !== 'other')
-                .map(({ key, plural }) => (
-                  <option key={key} value={key}>
-                    {plural[language]}
-                  </option>
-                ))}
-            </select>
-            <Icon name="down" />
-          </label>
+          <Pick<Kind | 'any'>
+            label={t.whatDoYouScan}
+            options={[{ value: 'any', name: t.anything }, ...kinds.filter(({ key }) => key !== 'other').map(({ key, plural }) => ({ value: key, name: plural[language] }))]}
+            value={scanKind ?? 'any'}
+            onChange={(chosen) => prefer({ scanKind: chosen === 'any' ? null : chosen })}
+          />
           <button type="button" onClick={() => setOpen('forAll')}>
             {t.forAll}
             {forAll > 0 && <Count value={forAll} />}
@@ -160,7 +152,7 @@ function ScanRow({ scan, isLast, onAnother }: { scan: Scan; isLast: boolean; onA
         <small>{known && summaryOf(known)}</small>
         <small className="state">{outcome === 'new' ? news : <mark>{news}</mark>}</small>
         {isLast && outcome !== 'new' && (
-          <button type="button" className="link" onClick={onAnother}>
+          <button type="button" className="soft" onClick={onAnother}>
             {t.addAnother}
           </button>
         )}
@@ -203,29 +195,31 @@ function TypeSheet({ onAdd, onClose }: { onAdd: (text: string) => void; onClose:
   };
   return (
     <Sheet title={t.typeTitle} onClose={onClose}>
-      <div className="field long">
-        <label htmlFor="codes">{t.typeLabel}</label>
-        <textarea
-          id="codes"
-          ref={box}
-          rows={Math.min(8, Math.max(2, lines.length + 1))}
-          value={text}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          aria-invalid={isWrong}
-          onChange={(event) => {
-            setText(event.target.value);
-            setIsWrong(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && lines.length <= 1) {
-              event.preventDefault();
-              send();
-            }
-          }}
-        />
-        {isWrong ? <p className="error">{t.wrongBarcode}</p> : <p className="quiet-text">{t.typeHint}</p>}
+      <div className="fields">
+        <div className="field long">
+          <label htmlFor="codes">{t.typeLabel}</label>
+          <textarea
+            id="codes"
+            ref={box}
+            rows={Math.min(8, Math.max(2, lines.length + 1))}
+            value={text}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            aria-invalid={isWrong}
+            onChange={(event) => {
+              setText(event.target.value);
+              setIsWrong(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && lines.length <= 1) {
+                event.preventDefault();
+                send();
+              }
+            }}
+          />
+          {isWrong ? <p className="error">{t.wrongBarcode}</p> : <p className="quiet-text">{t.typeHint}</p>}
+        </div>
       </div>
       <footer className="actions">
         <Link to="/add">{t.addByHand}</Link>

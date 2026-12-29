@@ -1,5 +1,6 @@
 import definitions from '../../CretCollect.Api/Collection/fields.json';
 import type { FieldValue, FieldValues, Item, Kind } from './api';
+import { isOrdinary } from './editions';
 
 // The fields, from the file that the service checks against.
 
@@ -68,15 +69,13 @@ const summaries: Record<Kind, string[]> = {
   other: ['brand', 'edition'],
 };
 
-const ordinary = new Set(['Standard', 'Standard edition', '1st edition', 'First edition']);
-
 export function summaryOf(kind: Kind, values: FieldValues, seasonName: string): string {
   return summaries[kind]
     .map((key) => {
       const text = textsOf(values, key).join(', ');
       return key === 'season' && text !== '' ? `${seasonName} ${text}` : text;
     })
-    .filter((text) => text !== '' && !ordinary.has(text) && !ordinary.has(text.replace('Edition', 'edition')))
+    .filter((text) => text !== '' && !isOrdinary(text))
     .join(' · ');
 }
 

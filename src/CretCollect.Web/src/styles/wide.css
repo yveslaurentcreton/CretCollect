@@ -1,6 +1,6 @@
 /* A tablet or computer: the bar goes to the top, and an item stands beside its cover. */
 @media (min-width: 860px) {
-  :root, :root:has(.offline) { --bar: 76px; --side: 28px; --links: 520px; }
+  :root, :root:has(.offline) { --bar: 76px; --side: 28px; --links: 520px; --top: 122px; --end: 0px; }
   .only-phone { display: none !important; }
   .only-wide, .bar .only-wide { display: flex; }
   .app, .app.full { padding: var(--bar) 0 0; }
@@ -23,11 +23,14 @@
   .top .tools { min-height: 46px; background: var(--ground); }
   .tools { gap: 30px; }
   .views { flex: none; gap: 18px; }
-  .search { max-width: 380px; margin-right: auto; }
+  .search { max-width: 380px; margin: 0 auto 0 0; }
+  .search input { min-height: 38px; padding-left: 14px; font-size: 17px; }
+  .search .symbol { right: 0; height: 38px; min-height: 0; }
   .covers { gap: 4px; }
-  .list { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 4px 20px; }
+  .line { font-size: 15px; }
+  .line:hover { background: var(--sunken); }
+  .line .cap { margin-right: 8px; }
   .copy:hover .side, .spine:not(.pulled):hover { translate: 0 -5px; }
-  .shelf { --above: 86px; }
   .empty-boards { background: repeating-linear-gradient(transparent 0 189px, var(--line) 0 192px, transparent 0 239px); }
   .board { margin-bottom: 14px; contain-intrinsic-size: auto 236px; }
 
@@ -63,4 +66,10 @@
 
   .sheet { width: min(560px, calc(100vw - 40px)); max-height: 84dvh; margin: auto; }
   .sheet-body { max-height: 84dvh; padding: 20px var(--side) 22px; }
+  .sheet.near { inset: min(var(--y), 100dvh - 440px) auto auto min(var(--x) - 18px, 100vw - 290px); width: 270px; margin: 0; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -18px rgb(0 0 0 / 0.55); }
+  .sheet.near::backdrop { background: none; }
+  .near .sheet-body { display: block; padding: 8px 18px 10px; }
+  .near header { display: none; }
+  .near .options button { min-height: 38px; color: var(--quiet); font-size: 18px; letter-spacing: -0.02em; }
+  .near .options [aria-pressed='true'] { color: var(--ink); }
 }

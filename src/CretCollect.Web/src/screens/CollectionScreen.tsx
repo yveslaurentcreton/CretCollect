@@ -1,15 +1,18 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Item, Kind } from '../api';
-import { browse, optionsOf, prepareSearch, sortItems, type Filters, type Sort } from '../collection/browse';
-import { Covers, List } from '../collection/Covers';
+import { browse, isDescending, optionsOf, prepareSearch, sortItems, type Filters, type Sort } from '../collection/browse';
+import { readColumn } from '../collection/columns';
+import { Covers } from '../collection/Covers';
 import { setOrder } from '../collection/order';
+import { Table } from '../collection/Table';
 import { copyOf, detailsOf, kindOf, kinds, type Field, type Language } from '../fields';
 import { Count } from '../parts/Count';
 import { showValue } from '../parts/Fields';
 import { frameOf } from '../parts/fit';
 import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
+import { Pick } from '../parts/Pick';
 import { Sheet } from '../parts/Sheet';
 import { prefer, usePreferences } from '../preferences';
 import { rearrange } from '../router';
@@ -21,7 +24,7 @@ import { useStore } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 
 const views = ['covers', 'list', 'spines'] as const;
-const sorts: Sort[] = ['added', 'title', 'released', 'rating'];
+const sorts: Sort[] = ['added', 'title', 'releaseDate', 'rating', 'format', 'maker', 'location', 'condition', 'price'];
 const shelfOrders: ShelfOrder[] = ['format', 'title', 'color'];
 
 // How many covers stand beside each other, from few to many.
@@ -32,7 +35,7 @@ const columnsWhenWide = [5, 8, 11, 15];
 export const CollectionScreen = memo(function CollectionScreen() {
   const t = useTexts();
   const language = useLanguage();
-  const { view: preferred, sort, shelfOrder, density } = usePreferences();
+  const { view: preferred, sort: preferredSort, isReversed, shelfOrder, density } = usePreferences();
   const view = views.find((name) => name === preferred) ?? 'covers';
   const items = useStore((state) => state.items);
   const isLoaded = useStore((state) => state.isLoaded);
@@ -43,9 +46,13 @@ export const CollectionScreen = memo(function CollectionScreen() {
   const counted = useMemo(() => kinds.map(({ key }) => ({ key, isThere: items.some((item) => item.kind === key) })).filter(({ isThere }) => isThere), [items]);
   const kind = counted.length === 1 ? (counted[0]?.key ?? null) : counted.some(({ key }) => key === chosen) ? chosen : null;
 
+  // Only by what is known of something.
+  const possible = useMemo(() => sorts.filter((name) => name === 'title' || items.some((item) => readColumn(item, name).length > 0)), [items]);
+  const sort = possible.includes(preferredSort) || isColumnOnly(preferredSort) ? preferredSort : 'added';
+
   // The box follows every letter; the wall follows as soon as it can.
   const asked = useDeferredValue(query);
-  const sorted = useMemo(() => sortItems(items, sort, language), [items, sort, language]);
+  const sorted = useMemo(() => sortItems(items, sort, language, isReversed, ranksOf(sort)), [items, sort, language, isReversed]);
   const matching = useMemo(() => browse(sorted, { query: asked, kind: null, filters: {} }), [sorted, asked]);
   const found = useMemo(() => browse(matching, { query: '', kind, filters }), [matching, kind, filters]);
   const groups = useMemo(() => (view === 'spines' ? groupsOf(found, shelfOrder, language, (item) => placeOf(item, language)) : null), [view, found, shelfOrder, language]);
@@ -74,7 +81,10 @@ export const CollectionScreen = memo(function CollectionScreen() {
       onChoose={choose}
     />
   );
-  const shape = view === 'spines' ? shelfOrder : sort;
+  const nameOf = (name: Sort) => nameOfColumn(name, kind, t.columns, language);
+
+  // Choosing the same once more turns it around.
+  const sortBy = (next: Sort) => rearrange(() => prefer({ sort: next, isReversed: next === sort && !isReversed }));
   return (
     <>
       <header className="top">
@@ -87,25 +97,15 @@ export const CollectionScreen = memo(function CollectionScreen() {
         <Tools view={view} count={items.length} query={query} onSearch={setQuery} active={active} onFilter={() => setIsFiltering(true)} />
       </header>
       <div className="arrange">
-        <label className="pick">
-          <span className="visually-hidden">{t.sortBy}</span>
-          <select value={shape} onChange={({ target: { value } }) => rearrange(() => prefer(view === 'spines' ? { shelfOrder: value as ShelfOrder } : { sort: value as Sort }))}>
-            {view === 'spines'
-              ? shelfOrders.map((name) => (
-                  <option key={name} value={name}>
-                    {name === 'format' ? nameOfFormat(kind, t.shelfOrders.format, language) : t.shelfOrders[name]}
-                  </option>
-                ))
-              : sorts.map((name) => (
-                  <option key={name} value={name}>
-                    {t.sorts[name]}
-                  </option>
-                ))}
-          </select>
-          <Icon name="down" />
-        </label>
+        {view === 'spines' ? (
+          <Pick label={t.sortBy} options={shelfOrders.map((value) => ({ value, name: value === 'format' ? nameOf('format') : t.shelfOrders[value] }))} value={shelfOrder} onChange={(next) => rearrange(() => prefer({ shelfOrder: next }))} />
+        ) : (
+          <Pick label={t.sortBy} options={[...new Set([...possible, sort])].map((value) => ({ value, name: t.sorts[value as keyof typeof t.sorts] ?? nameOf(value) }))} value={sort} onChange={sortBy}>
+            <Icon name={isDescending(sort, isReversed) ? 'descending' : 'ascending'} />
+          </Pick>
+        )}
         {view === 'covers' && (
-          <button type="button" className="link" onClick={() => rearrange(() => prefer({ density: (density + 1) % columnsOnPhone.length }))}>
+          <button type="button" onClick={() => rearrange(() => prefer({ density: (density + 1) % columnsOnPhone.length }))}>
             {t.beside(columns)}
           </button>
         )}
@@ -115,7 +115,7 @@ export const CollectionScreen = memo(function CollectionScreen() {
       ) : groups !== null ? (
         <Shelf groups={groups} isByTitle={shelfOrder === 'title'} />
       ) : view === 'list' ? (
-        <List items={found} />
+        <Table items={found} kind={kind} sort={sort} isReversed={isReversed} onSort={sortBy} nameOf={nameOf} />
       ) : (
         <Covers items={found} columns={columns} frame={frameOf(kind)} />
       )}
@@ -133,7 +133,20 @@ function placeOf(item: Item, language: Language): { name: string; place: number 
   return { name: format || kindOf(item.kind).plural[language], place: kinds.findIndex(({ key }) => key === item.kind) * 1_000 + (known === -1 ? 999 : known) };
 }
 
-const nameOfFormat = (kind: Kind | null, standard: string, language: Language): string => (kind === null ? standard : (formatFieldOf(kind)?.name[language] ?? kindOf(kind).plural[language]));
+// What the table can sort by and the list of choices does not offer.
+const isColumnOnly = (sort: Sort): boolean => sort === 'edition' || sort === 'genre' || sort === 'completeness';
+
+// From as new to poor, and from loose to sealed.
+const ranksOf = (sort: Sort): string[] => copyOf('game').find(({ key }) => key === sort)?.choices?.map(({ key }) => key) ?? [];
+
+// Of one kind the format and the maker have a name of their own, such as platform and artist.
+const makerFields: Record<Kind, string> = { game: 'developer', film: 'director', music: 'artist', book: 'author', other: 'brand' };
+
+function nameOfColumn(column: Sort, kind: Kind | null, names: Record<Sort, string>, language: Language): string {
+  const fieldOf = (key: string) => (kind === null ? undefined : detailsOf(kind).find((field) => field.key === key));
+  const field = kind === null ? undefined : column === 'format' ? (formatFieldOf(kind) ?? fieldOf('binding')) : column === 'maker' ? fieldOf(makerFields[kind]) : undefined;
+  return field?.name[language] ?? names[column];
+}
 
 interface WordsProps {
   options: { value: Kind | null; name: string; count: number }[];
@@ -322,7 +335,7 @@ function FilterGroup({ name, children }: { name: string; children: ReactNode[] }
       <div className="choices" role="group" aria-label={name}>
         {isOpen ? children : children.slice(0, shownOptions)}
         {children.length > shownOptions && !isOpen && (
-          <button type="button" className="link" onClick={() => setIsOpen(true)}>
+          <button type="button" className="choice" onClick={() => setIsOpen(true)}>
             {t.more}
           </button>
         )}

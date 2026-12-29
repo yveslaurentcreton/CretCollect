@@ -6,7 +6,7 @@ import { copyOf, detailsOf, kinds, type Changes, type Field, type Language } fro
 import { getState } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 import { Choices } from './Choices';
-import { FieldInput } from './FieldInput';
+import { FieldInput, findAlone } from './FieldInput';
 
 // What is filled in most stands in sight; the rest opens, or is there when it holds something.
 const first = new Set(['completeness', 'condition', 'location', 'progress', 'rating']);
@@ -25,13 +25,14 @@ export function CopyFields({ kind, values, onChange, errors = {}, isComplete = f
   const t = useTexts();
   const fields = copyOf(kind);
   const shown = fields.filter(({ key }) => isOpen || first.has(key) || values[key] !== undefined);
+  const alone = findAlone(shown);
   return (
     <div className="fields">
       {shown.map((field) => (
-        <FieldInput key={field.key} field={field} value={values[field.key]} onChange={(value) => onChange({ [field.key]: value })} error={errors[`copy.${field.key}`]?.[0]} />
+        <FieldInput key={field.key} field={field} value={values[field.key]} onChange={(value) => onChange({ [field.key]: value })} error={errors[`copy.${field.key}`]?.[0]} isAlone={alone.has(field.key)} />
       ))}
       {shown.length < fields.length && (
-        <button type="button" className="link" onClick={() => setIsOpen(true)}>
+        <button type="button" className="soft" onClick={() => setIsOpen(true)}>
           {t.more}
         </button>
       )}
@@ -53,9 +54,14 @@ interface DetailFieldsProps {
   errors?: Readonly<Record<string, string[]>>;
 }
 
+// Stands after the others, and is as wide as a text.
+const barcodeField: Field = { key: 'barcode', kinds: [], form: 'text', name: { en: '', nl: '' } };
+
 export function DetailFields({ values, onChange, disagreements = [], errors = {} }: DetailFieldsProps) {
   const t = useTexts();
   const language = useLanguage();
+  const fields = detailsOf(values.kind);
+  const alone = findAlone([...fields, barcodeField]);
   return (
     <div className="fields">
       <div className="field long">
@@ -63,7 +69,7 @@ export function DetailFields({ values, onChange, disagreements = [], errors = {}
         <Choices label={t.kind} options={kinds.map(({ key, name }) => ({ value: key, name: name[language] }))} value={values.kind} onChange={(kind) => kind && onChange({ kind })} />
       </div>
       <TitleInput key={values.title} value={values.title} onChange={(title) => onChange({ title })} error={errors.title?.[0]} />
-      {detailsOf(values.kind).map((field) => (
+      {fields.map((field) => (
         <FieldInput
           key={field.key}
           field={field}
@@ -71,9 +77,10 @@ export function DetailFields({ values, onChange, disagreements = [], errors = {}
           onChange={(value) => onChange({ details: { [field.key]: value } })}
           offered={disagreements.find((disagreement) => disagreement.field === field.key)?.options.map(({ value }) => value) ?? []}
           error={errors[`details.${field.key}`]?.[0]}
+          isAlone={alone.has(field.key)}
         />
       ))}
-      <div className="field">
+      <div className={alone.has(barcodeField.key) ? 'field long' : 'field'}>
         <label htmlFor="barcode">{t.barcode}</label>
         <input id="barcode" key={values.barcode} type="text" inputMode="numeric" autoComplete="off" defaultValue={showBarcode(values.barcode)} onBlur={(event) => onChange({ barcode: event.target.value.trim() })} />
         {errors.barcode && <p className="error">{t.wrongBarcode}</p>}

@@ -83,7 +83,7 @@ function PauseNotice() {
   return pause === null ? null : (
     <div className="notice">
       <p>{t.pauses[pause.reason]}</p>
-      <button type="button" className="link" onClick={() => void resumeQueue()}>
+      <button type="button" className="soft" onClick={() => void resumeQueue()}>
         {t.tryNow}
       </button>
     </div>

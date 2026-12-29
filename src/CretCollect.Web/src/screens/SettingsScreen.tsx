@@ -71,7 +71,7 @@ export function SettingsScreen() {
         <h2>{t.onYourPhone}</h2>
         {isInstalled() ? <p>{t.isInstalled}</p> : window.isSecureContext ? <p>{t.installHow}</p> : <p>{t.installNeedsHttps}</p>}
         {install && (
-          <button type="button" className="link" onClick={install}>
+          <button type="button" className="soft" onClick={install}>
             {t.install}
           </button>
         )}
@@ -79,11 +79,11 @@ export function SettingsScreen() {
       <section>
         <h2>{t.download}</h2>
         <p>{t.downloadText}</p>
-        <div className="choices">
-          <a className="link" href={`/api/export/collection.csv${hasDecimalComma ? '?separator=;' : ''}`} download>
+        <div className="files">
+          <a className="soft" href={`/api/export/collection.csv${hasDecimalComma ? '?separator=;' : ''}`} download>
             {t.asTable}
           </a>
-          <a className="link" href="/api/export/collection.json" download>
+          <a className="soft" href="/api/export/collection.json" download>
             {t.asFile}
           </a>
         </div>

@@ -15,18 +15,39 @@ interface FieldInputProps {
   // Values that pages gave, to press instead of typing.
   offered?: FieldValue[];
   error?: string | undefined;
+  // Over the whole width, though half of it would do.
+  isAlone?: boolean;
 }
 
 // Two of these fit beside each other.
 const isShort = ({ form }: Field): boolean => form === 'text' || form === 'number' || form === 'date' || form === 'price';
 
+// The ones that would have an empty place beside them.
+export function findAlone(fields: readonly Field[]): Set<string> {
+  const alone = new Set<string>();
+  let isHalfway = false;
+  fields.forEach((field, index) => {
+    const next = fields[index + 1];
+    if (!isShort(field)) {
+      isHalfway = false;
+    } else if (isHalfway) {
+      isHalfway = false;
+    } else if (next !== undefined && isShort(next)) {
+      isHalfway = true;
+    } else {
+      alone.add(field.key);
+    }
+  });
+  return alone;
+}
+
 export function FieldInput(props: FieldInputProps) {
-  const { field, error } = props;
+  const { field, error, isAlone = false } = props;
   const language = useLanguage();
   const id = useId();
   const isGroup = field.form === 'choice' || field.form === 'rating';
   return (
-    <div className={isShort(field) ? 'field' : 'field long'}>
+    <div className={isShort(field) && !isAlone ? 'field' : 'field long'}>
       {isGroup ? <span className="label">{field.name[language]}</span> : <label htmlFor={id}>{field.name[language]}</label>}
       <Control {...props} id={id} language={language} />
       {error && <p className="error">{error}</p>}

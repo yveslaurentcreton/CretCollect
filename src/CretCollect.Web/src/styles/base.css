@@ -4,6 +4,9 @@
   --side: 16px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* What the collection keeps in sight, at the top and at the bottom. */
+  --top: calc(var(--safe-top) + 97px);
+  --end: calc(var(--bar) + var(--safe-bottom));
   /* How wide the letters are. As names, because the build would put a number into "font", which no browser takes. */
   --usual: 90%;
   --narrow: 80%;
@@ -20,7 +23,7 @@
   color-scheme: dark;
   --ground: oklch(var(--paper-depth) min(var(--paper-chroma) * 0.8, var(--paper-depth) * 0.3) var(--paper-hue));
   --ink: oklch(0.96 min(var(--paper-chroma) * 0.3, 0.025) var(--paper-hue));
-  --quiet: oklch(0.8 min(var(--paper-chroma) * 0.4, 0.045) var(--paper-hue));
+  --quiet: oklch(calc(0.76 + var(--paper-depth) * 0.25) min(var(--paper-chroma) * 0.4, 0.045) var(--paper-hue));
   --line: oklch(0.96 0.01 var(--paper-hue) / 0.28);
   --sunken: oklch(0.96 0.01 var(--paper-hue) / 0.1);
 }
@@ -78,7 +81,8 @@ button, .button, .main {
 button:disabled, .button:has(input:disabled) { opacity: 0.4; cursor: default; }
 button:active:not(:disabled), .button:active, .main:active { opacity: 0.6; }
 .main { min-height: 56px; padding: 0 24px; background: var(--ink); color: var(--ground); font-size: 19px; font-weight: 600; font-stretch: 86%; letter-spacing: -0.02em; }
-.link { font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+/* What can also be done, beside the block and the plain words. */
+.soft { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; background: var(--sunken); font-weight: 500; text-decoration: none; }
 .danger { color: var(--bad); }
 .main.danger { background: var(--bad); color: var(--ground); }
 .button input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -93,28 +97,13 @@ button:active:not(:disabled), .button:active, .main:active { opacity: 0.6; }
 .quiet-text { color: var(--quiet); font-size: 15px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* A line to write on. Never smaller than 16 points, or an iPhone zooms in. */
-input[type='text'], input[type='search'], textarea {
-  width: 100%;
-  min-height: 40px;
-  padding: 7px 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: none;
-  font-weight: 500;
-}
+/* The place to write in gets its ground from what stands around it. Never smaller than 16 points, or an iPhone zooms in. */
+input[type='text'], input[type='search'], textarea { width: 100%; min-height: 28px; padding: 2px 0; border: 0; border-radius: 0; background: none; font-weight: 500; outline: 0; }
 input::placeholder, textarea::placeholder { color: var(--quiet); font-weight: 400; opacity: 1; }
-input:focus-visible, textarea:focus-visible { border-bottom-color: currentColor; outline: 0; box-shadow: inset 0 -1px currentColor; }
-input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: var(--bad); }
 input[type='search'] { appearance: none; }
 input[type='search']::-webkit-search-cancel-button { display: none; }
-textarea { display: block; resize: vertical; field-sizing: content; }
-
-/* Every browser draws its own frame and arrow around a choice, so both are left to us. */
-.pick { position: relative; display: inline-flex; align-items: center; }
-.pick select { appearance: none; min-height: 40px; padding: 0 18px 0 0; border: 0; border-radius: 0; background: none; font-weight: 500; cursor: pointer; }
-.pick .icon { position: absolute; right: 0; width: 13px; height: 13px; stroke-width: 2.4; pointer-events: none; }
-.pick option { background: var(--ground); color: var(--ink); }
-.pick:has(select:focus-visible) { outline: 2px solid currentColor; outline-offset: 2px; }
-.pick select:focus-visible { outline: 0; }
+/* It grows with what is written in it, and otherwise someone can make it larger. */
+textarea { display: block; resize: vertical; }
+@supports (field-sizing: content) {
+  textarea { resize: none; field-sizing: content; }
+}

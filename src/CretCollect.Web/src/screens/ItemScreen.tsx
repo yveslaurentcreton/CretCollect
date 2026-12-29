@@ -62,7 +62,9 @@ function ItemPage({ item }: { item: Item }) {
   return (
     <article className="item" ref={page}>
       <Nav above="/" name={t.collection}>
-        <EditLink item={shown}>{t.edit}</EditLink>
+        <EditLink item={shown} className="button">
+          {t.edit}
+        </EditLink>
       </Nav>
       <Stage
         slides={slides}
@@ -96,9 +98,9 @@ function ItemPage({ item }: { item: Item }) {
   );
 }
 
-function EditLink({ item, children }: { item: Item; children: ReactNode }) {
+function EditLink({ item, className, children }: { item: Item; className?: string; children: ReactNode }) {
   return (
-    <Link to={`/items/${item.id}/edit`} className="link" onLeave={() => void unsaved.delete(item.id)}>
+    <Link to={`/items/${item.id}/edit`} className={className} onLeave={() => void unsaved.delete(item.id)}>
       {children}
     </Link>
   );

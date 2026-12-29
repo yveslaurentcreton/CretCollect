@@ -28,7 +28,7 @@ const boxes: Readonly<Record<string, Box>> = {
   psp: box(177, 15, 'PSP', '#1b1b1e'),
   'ps vita': box(135, 13, 'VITA', '#0b5fb0'),
   xbox: box(190, 14, 'XBOX', '#111311', '#9bd14b'),
-  'xbox 360': box(190, 14, '360', '#5f9f35'),
+  'xbox 360': box(190, 14, '360', '#477f27'),
   'xbox one': box(172, 13, 'ONE', '#107c10'),
   'xbox series x|s': box(172, 13, 'XS', '#111311', '#8fd08f'),
   'nintendo switch': box(170, 10, 'NSW', '#d60f27'),

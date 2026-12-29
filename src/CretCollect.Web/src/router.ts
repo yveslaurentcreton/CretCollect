@@ -44,38 +44,45 @@ function change(draw: () => void): void {
 // More than these at once would make a phone stutter.
 const mostMoving = 36;
 
-let named: HTMLElement[] = [];
+// What holds one item or several in the collection. A browser leaves out the inside of those that are out of sight.
+const holders = '.covers li, .line, .board';
+
+let named: { element: HTMLElement; holder: HTMLElement }[] = [];
 let lastArranged: ViewTransition | undefined;
 
-// A browser leaves out what it did not judge to be in sight yet, and then it would not move.
-const showAnyhow = (element: HTMLElement, value: string | null) => element.closest<HTMLElement>('.covers li, .list li, .board')?.style.setProperty('content-visibility', value);
-
 function forgetNames(): void {
-  for (const element of named) {
+  for (const { element, holder } of named) {
     element.style.removeProperty('view-transition-name');
-    showAnyhow(element, null);
+    holder.style.removeProperty('content-visibility');
   }
 
   named = [];
 }
 
-// What is in sight gets a name to be recognized by: everything that stands for an item, or only for these ones.
+// What is in sight gets a name to be recognized by: everything that stands for an item, or only for these ones. Only the
+// holders are measured, because measuring what is in them would have the browser draw all of it.
 function nameInSight(ids?: ReadonlySet<string | undefined>): Set<string | undefined> {
   forgetNames();
-  const isInSight = (element: Element) => {
-    const { top, bottom } = element.getBoundingClientRect();
-    return bottom > 0 && top < window.innerHeight;
-  };
-  named = [...document.querySelectorAll<HTMLElement>('[data-moves]')]
-    .filter((element) => ids?.has(element.dataset.moves) ?? true)
-    .filter(isInSight)
-    .slice(0, mostMoving);
-  for (const element of named) {
-    element.style.setProperty('view-transition-name', `item-${element.dataset.moves}`);
-    showAnyhow(element, 'visible');
+  for (const holder of document.querySelectorAll<HTMLElement>(holders)) {
+    const { top, bottom } = holder.getBoundingClientRect();
+    if (top > window.innerHeight || named.length >= mostMoving) {
+      break;
+    }
+
+    if (bottom > 0) {
+      const inside = [...holder.querySelectorAll<HTMLElement>('[data-moves]')].filter(({ dataset }) => ids?.has(dataset.moves) ?? true);
+      named.push(...inside.map((element) => ({ element, holder })));
+    }
   }
 
-  return new Set(named.map((element) => element.dataset.moves));
+  for (const { element, holder } of named) {
+    element.style.setProperty('view-transition-name', `item-${element.dataset.moves}`);
+
+    // One that is new was not judged to be in sight yet, and would stay behind.
+    holder.style.setProperty('content-visibility', 'visible');
+  }
+
+  return new Set(named.map(({ element }) => element.dataset.moves));
 }
 
 // Shows the same items in another way or another order. What stays in sight goes to its new place.

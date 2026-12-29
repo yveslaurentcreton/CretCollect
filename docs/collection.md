@@ -6,7 +6,7 @@ Below them you choose how to look at them:
 | | What you see |
 | --- | --- |
 | **Covers** | The covers from edge to edge, all of one size. One with another shape, such as an album between games, stands in its place whole. **3 across** makes them smaller or larger |
-| **List** | The titles, with the platform and the year |
+| **List** | A table with a line for each item, and as many columns as fit: the platform and the year on a phone, and also the maker, the place, the condition or what you paid on a larger screen |
 | **Shelf** | The spines, as they stand at home. Press one and the box comes forward; press it again to open it |
 
 ## On the shelf
@@ -25,8 +25,10 @@ them by title or by colour.
   what was found.
 - **Filter** offers the values that you really have. Choose a kind first to filter by
   what belongs to it, such as the platform of a game.
-- Sort by what you added last, title, release date or your rating. Titles are sorted
-  without "The", "A", "De", "Het" and "Een" in front.
+- Sort by any of what you filled in: what you added last at first, and otherwise the
+  title, the release date, your rating or the place, for example. Choosing the same once
+  more turns the order around. In the list you press the name of a column.
+- Titles are sorted without "The", "A", "De", "Het" and "Een" in front.
 
 ## Reading and changing
 

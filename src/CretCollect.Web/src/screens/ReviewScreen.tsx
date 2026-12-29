@@ -122,7 +122,6 @@ function Review({ entry }: { entry: Entry }) {
         <span className="quiet-text">{next && t.toCheck(next.left)}</span>
         <button
           type="button"
-          className="link"
           onClick={() => {
             void removeEntry(entry);
             goOn();
@@ -182,27 +181,29 @@ function Review({ entry }: { entry: Entry }) {
         )}
         {doubtful.length > 0 && (
           <Question isOpen={open.includes('details')} title={t.disagree}>
-            {doubtful.map((disagreement) => {
-              const field = detailsOf(kind).find(({ key }) => key === disagreement.field);
-              return field === undefined ? null : (
-                <div key={field.key} className="field long">
-                  <span className="label">{field.name[language]}</span>
-                  <Choices
-                    label={field.name[language]}
-                    options={disagreement.options.map(({ value, pages }) => ({
-                      value: String(value),
-                      name: (
-                        <>
-                          {showValue(field, value, language)} <small>{t.pages(pages)}</small>
-                        </>
-                      ),
-                    }))}
-                    value={open.includes('details') && draft.details[field.key] === undefined ? null : String(values.details[field.key] ?? '')}
-                    onChange={(value) => edit({ details: { ...draft.details, [field.key]: value as FieldValue }, settled: settle('details') })}
-                  />
-                </div>
-              );
-            })}
+            <div className="fields">
+              {doubtful.map((disagreement) => {
+                const field = detailsOf(kind).find(({ key }) => key === disagreement.field);
+                return field === undefined ? null : (
+                  <div key={field.key} className="field long">
+                    <span className="label">{field.name[language]}</span>
+                    <Choices
+                      label={field.name[language]}
+                      options={disagreement.options.map(({ value, pages }) => ({
+                        value: String(value),
+                        name: (
+                          <>
+                            {showValue(field, value, language)} <small>{t.pages(pages)}</small>
+                          </>
+                        ),
+                      }))}
+                      value={open.includes('details') && draft.details[field.key] === undefined ? null : String(values.details[field.key] ?? '')}
+                      onChange={(value) => edit({ details: { ...draft.details, [field.key]: value as FieldValue }, settled: settle('details') })}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </Question>
         )}
         <section>
@@ -214,7 +215,7 @@ function Review({ entry }: { entry: Entry }) {
             <h2>
               {t.details}
               {!isEditing && (
-                <button type="button" className="link" onClick={() => setIsEditing(true)}>
+                <button type="button" onClick={() => setIsEditing(true)}>
                   {t.edit}
                 </button>
               )}

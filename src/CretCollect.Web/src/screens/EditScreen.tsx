@@ -101,7 +101,7 @@ function Edit({ item }: { item: Item }) {
           <h2>{t.details}</h2>
           <DetailFields values={values} onChange={({ details, ...rest }) => edit({ ...rest, details: { ...changes.details, ...details } })} errors={errors} />
         </section>
-        <button type="button" className="link danger" onClick={() => setIsDeleting(true)}>
+        <button type="button" className="soft danger" onClick={() => setIsDeleting(true)}>
           {t.deleteFromCollection}
         </button>
       </div>

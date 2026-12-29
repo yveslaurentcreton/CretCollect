@@ -17,6 +17,6 @@
   --accent-soft: light-dark(#fdf1d3, #32270e);
   --accent-line: light-dark(#e8c679, #6d5317);
   --good: light-dark(#1c6b46, #74cf9d);
-  --bad: light-dark(#b0291d, #ffaea3);
+  --bad: light-dark(#b0291d, #ffc0b7);
   --code: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
 }
