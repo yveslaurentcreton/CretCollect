@@ -28,7 +28,7 @@ services:
 
   # Looks up what you scan. Leave it out when you have one already, and give its address above.
   cretproduct:
-    image: ghcr.io/yveslaurentcreton/cretproduct:0.1.1
+    image: ghcr.io/yveslaurentcreton/cretproduct:0.2.0
     container_name: cretproduct
     restart: unless-stopped
     ports:
