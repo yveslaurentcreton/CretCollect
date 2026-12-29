@@ -2,22 +2,22 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import { enterCode, enterCodes, findKnown } from '../actions';
 import type { Item, Kind } from '../api';
 import { looksLikeBarcode, readBarcode, showBarcode } from '../barcode';
-import { kinds, summaryOf, withChanges } from '../fields';
+import { kinds, withChanges } from '../fields';
+import { Count } from '../parts/Count';
 import { Cover } from '../parts/Cover';
 import { CopyFields } from '../parts/Fields';
 import { anyFrame } from '../parts/fit';
-import { Icon, iconOfKind } from '../parts/Icon';
+import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
 import { Sheet } from '../parts/Sheet';
 import { prefer, usePreferences } from '../preferences';
-import { goBack } from '../router';
 import { readPhoto } from '../scanner/reader';
 import { signalKnown, signalNew } from '../scanner/signals';
 import { useCamera } from '../scanner/useCamera';
 import { useStore } from '../store/store';
-import { useLanguage, useTexts } from '../texts';
+import { useLanguage, useSummaryOf, useTexts } from '../texts';
 import { showToast } from '../toasts';
-import { stateOf } from './QueueScreen';
+import { EntryCover, stateOf } from './QueueScreen';
 
 // What was scanned since the screen opened, the last one first.
 interface Scan {
@@ -28,15 +28,14 @@ interface Scan {
   item?: Item;
 }
 
-const remembered = 30;
+const remembered = 12;
 
 export function ScanScreen() {
   const t = useTexts();
   const language = useLanguage();
-  const { scanKind, scanCopy, hasSound } = usePreferences();
+  const { scanKind, scanCopy } = usePreferences();
   const [scans, setScans] = useState<Scan[]>([]);
-  const [open, setOpen] = useState<'type' | 'shelf' | null>(null);
-  const count = useStore((state) => state.entries.length + state.outbox.length);
+  const [open, setOpen] = useState<'type' | 'forAll' | null>(null);
   const number = useRef(0);
 
   const add = useCallback(
@@ -57,89 +56,79 @@ export function ScanScreen() {
     [scanKind],
   );
   const { attach, isRunning, problem, hasLight, isLightOn, toggleLight, hasOthers, switchCamera } = useCamera(add, open !== null);
-  const shelf = Object.keys(scanCopy).length;
+  const forAll = Object.keys(scanCopy).length;
+  const last = scans[0];
 
   return (
-    <div className="scan" data-problem={problem ?? undefined}>
-      <video ref={attach} playsInline muted autoPlay aria-hidden="true" />
-      <header className="screen-top over">
-        <button type="button" className="round" aria-label={t.close} onClick={() => goBack('/')}>
-          <Icon name="close" />
-        </button>
-        <span className="spacer" />
-        {hasLight && (
-          <button type="button" className="round" aria-label={t.light} aria-pressed={isLightOn} onClick={toggleLight}>
-            <Icon name="light" />
-          </button>
-        )}
-        {hasOthers && (
-          <button type="button" className="round" aria-label={t.otherCamera} onClick={switchCamera}>
-            <Icon name="turn" />
-          </button>
-        )}
-        <button type="button" className="round" aria-label={t.sound} aria-pressed={hasSound} onClick={() => prefer({ hasSound: !hasSound })}>
-          <Icon name={hasSound ? 'sound' : 'silent'} />
-        </button>
-      </header>
-      {problem === null ? (
-        <div className="aim">
-          <div className="frame" key={scans[0]?.number ?? 0} data-hit={scans[0]?.outcome}>
-            <span />
+    <div className="scan">
+      <h1 className="visually-hidden">{t.scan}</h1>
+      <div className="lens">
+        <video ref={attach} playsInline muted autoPlay aria-hidden="true" hidden={problem !== null} />
+        <div className="lens-tools">
+          {hasLight && (
+            <button type="button" aria-pressed={isLightOn} onClick={toggleLight}>
+              {t.light}
+            </button>
+          )}
+          {hasOthers && (
+            <button type="button" onClick={switchCamera}>
+              {t.otherCamera}
+            </button>
+          )}
+        </div>
+        {problem === null ? (
+          <>
+            <i className="laser" key={last?.number ?? 0} data-hit={last?.outcome} />
+            {last === undefined && <p>{isRunning ? t.pointAtBarcode : t.startingCamera}</p>}
+          </>
+        ) : (
+          <div className="no-camera">
+            <p>{t.camera[problem]}</p>
+            <PhotoButton onCodes={(codes) => codes.forEach((code) => add(code))} />
           </div>
-          <p>{isRunning ? t.pointAtBarcode : t.startingCamera}</p>
-        </div>
-      ) : (
-        <div className="aim">
-          <Icon name="camera" />
-          <p>{t.camera[problem]}</p>
-          <PhotoButton onCodes={(codes) => codes.forEach((code) => add(code))} />
-        </div>
-      )}
-      <div className="scan-panel">
+        )}
+      </div>
+      <div className="found">
         <ul className="scans" aria-live="polite">
-          {scans.length === 0 && <li className="quiet-text">{t.scansHint}</li>}
-          {scans.slice(0, 3).map((scan) => (
-            <ScanRow key={scan.number} scan={scan} onAnother={() => add(scan.text, true)} />
+          {last === undefined && <li className="quiet-text">{t.scansHint}</li>}
+          {scans.map((scan, index) => (
+            <ScanRow key={scan.number} scan={scan} isLast={index === 0} onAnother={() => add(scan.text, true)} />
           ))}
         </ul>
-        <div className="chips scrolling" role="group" aria-label={t.whatDoYouScan}>
-          <button type="button" className="chip" aria-pressed={scanKind === null} onClick={() => prefer({ scanKind: null })}>
-            {t.anything}
+        <div className="tools">
+          <label className="pick">
+            <span className="visually-hidden">{t.whatDoYouScan}</span>
+            <select value={scanKind ?? ''} onChange={(event) => prefer({ scanKind: (event.target.value || null) as Kind | null })}>
+              <option value="">{t.anything}</option>
+              {kinds
+                .filter(({ key }) => key !== 'other')
+                .map(({ key, plural }) => (
+                  <option key={key} value={key}>
+                    {plural[language]}
+                  </option>
+                ))}
+            </select>
+            <Icon name="down" />
+          </label>
+          <button type="button" onClick={() => setOpen('forAll')}>
+            {t.forAll}
+            {forAll > 0 && <Count value={forAll} />}
           </button>
-          {kinds
-            .filter(({ key }) => key !== 'other')
-            .map(({ key, plural }) => (
-              <button key={key} type="button" className="chip" aria-pressed={scanKind === key} onClick={() => prefer({ scanKind: key })}>
-                <Icon name={key} />
-                {plural[language]}
-              </button>
-            ))}
-        </div>
-        <div className="scan-actions">
           <button type="button" onClick={() => setOpen('type')}>
-            <Icon name="keyboard" />
             {t.type}
           </button>
-          <button type="button" onClick={() => setOpen('shelf')}>
-            <Icon name="shelf" />
-            {t.shelf}
-            {shelf > 0 && <span className="badge">{shelf}</span>}
-          </button>
-          <Link to="/queue" className="button primary">
-            {t.toQueue(count)}
-          </Link>
         </div>
       </div>
       {open === 'type' && <TypeSheet onAdd={add} onClose={() => setOpen(null)} />}
-      {open === 'shelf' && (
-        <Sheet title={t.shelf} onClose={() => setOpen(null)}>
-          <p className="quiet-text">{t.shelfHint}</p>
+      {open === 'forAll' && (
+        <Sheet title={t.forAll} onClose={() => setOpen(null)}>
+          <p className="quiet-text">{t.forAllHint}</p>
           <CopyFields kind={scanKind ?? 'other'} values={scanCopy} onChange={(change) => prefer({ scanCopy: withChanges(scanCopy, change) })} />
-          <footer className="sheet-actions">
+          <footer className="actions">
             <button type="button" onClick={() => prefer({ scanCopy: {} })}>
               {t.clearFilters}
             </button>
-            <button type="button" className="primary" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
+            <button type="button" className="main" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
               {t.done}
             </button>
           </footer>
@@ -149,38 +138,33 @@ export function ScanScreen() {
   );
 }
 
-function ScanRow({ scan, onAnother }: { scan: Scan; onAnother: () => void }) {
+// The last one in large, and the ones before it as a row of covers.
+function ScanRow({ scan, isLast, onAnother }: { scan: Scan; isLast: boolean; onAnother: () => void }) {
   const t = useTexts();
+  const summaryOf = useSummaryOf();
   const entry = useStore((state) => state.entries.find(({ id }) => id === scan.entryId));
-  const kind: Kind | null = scan.item?.kind ?? entry?.proposal?.kind ?? entry?.kind ?? null;
-  const picture = scan.item?.picture ?? entry?.proposal?.pictures[0]?.picture ?? null;
-  const barcode = readBarcode(scan.text);
-  const title = scan.item?.title ?? entry?.proposal?.title;
+  const { item, outcome, text } = scan;
+  const barcode = readBarcode(text);
+  const title = item?.title ?? entry?.proposal?.title;
+  const known = item ?? entry?.proposal;
   const news = {
-    new: entry === undefined ? t.addedToQueue : entry.proposal && entry.state !== 'searching' ? summaryOf(entry.proposal.kind, entry.proposal.details, '') || t.addedToQueue : stateOf(entry, t) || t.addedToQueue,
-    owned: [t.alreadyOwned, scan.item?.copy.location].filter(Boolean).join(' · '),
+    new: entry === undefined ? t.addedToQueue : entry.state === 'ready' ? t.groups.ready : stateOf(entry, t) || t.addedToQueue,
+    owned: [t.alreadyOwned, item?.copy.location].filter(Boolean).join(' · '),
     queued: t.alreadyQueued,
-  }[scan.outcome];
+  }[outcome];
   return (
-    <li data-outcome={scan.outcome}>
-      <span className="thumb">
-        {picture ? (
-          <Cover picture={picture} kind={kind ?? 'other'} title="" size="s" frame={anyFrame} />
-        ) : (
-          <span className={scan.outcome === 'new' ? 'waiting-cover busy' : 'waiting-cover'}>
-            <Icon name={iconOfKind(kind)} />
-          </span>
+    <li className={isLast ? 'last' : undefined} data-outcome={outcome}>
+      {item ? <Cover picture={item.picture} title={item.title} size="s" frame={anyFrame} /> : <EntryCover entry={entry} />}
+      <span className="caption">
+        <strong className={title ? undefined : 'digits'}>{title ?? (barcode === null ? text : showBarcode(barcode))}</strong>
+        <small>{known && summaryOf(known)}</small>
+        <small className="state">{outcome === 'new' ? news : <mark>{news}</mark>}</small>
+        {isLast && outcome !== 'new' && (
+          <button type="button" className="link" onClick={onAnother}>
+            {t.addAnother}
+          </button>
         )}
       </span>
-      <span className="caption">
-        <strong className={title ? undefined : 'digits'}>{title ?? (barcode === null ? scan.text : showBarcode(barcode))}</strong>
-        <small>{news}</small>
-      </span>
-      {scan.outcome !== 'new' && (
-        <button type="button" onClick={onAnother}>
-          {t.addAnother}
-        </button>
-      )}
     </li>
   );
 }
@@ -219,7 +203,7 @@ function TypeSheet({ onAdd, onClose }: { onAdd: (text: string) => void; onClose:
   };
   return (
     <Sheet title={t.typeTitle} onClose={onClose}>
-      <div className="field">
+      <div className="field long">
         <label htmlFor="codes">{t.typeLabel}</label>
         <textarea
           id="codes"
@@ -243,11 +227,9 @@ function TypeSheet({ onAdd, onClose }: { onAdd: (text: string) => void; onClose:
         />
         {isWrong ? <p className="error">{t.wrongBarcode}</p> : <p className="quiet-text">{t.typeHint}</p>}
       </div>
-      <footer className="sheet-actions">
-        <Link to="/add" className="button">
-          {t.addByHand}
-        </Link>
-        <button type="button" className="primary" disabled={lines.length === 0} onClick={send}>
+      <footer className="actions">
+        <Link to="/add">{t.addByHand}</Link>
+        <button type="button" className="main" disabled={lines.length === 0} onClick={send}>
           {t.typeAdd(lines.length)}
         </button>
       </footer>
@@ -276,8 +258,7 @@ function PhotoButton({ onCodes }: { onCodes: (codes: string[]) => void }) {
     }
   };
   return (
-    <label className="button primary" aria-busy={isBusy}>
-      <Icon name="camera" />
+    <label className="button main" aria-busy={isBusy}>
       {t.photoOfBarcode}
       <input type="file" accept="image/*" capture="environment" disabled={isBusy} onChange={(event) => void read(event)} />
     </label>

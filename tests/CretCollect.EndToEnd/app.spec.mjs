@@ -160,9 +160,9 @@ test('without a camera, a photo of a barcode is read, also when it lies askew', 
   }
 });
 
-test('details of the shelf go along with everything that is scanned', async ({ page, request }) => {
+test('what is the same for all goes along with everything that is scanned', async ({ page, request }) => {
   await page.goto('/scan');
-  await page.getByRole('button', { name: 'Shelf' }).click();
+  await page.getByRole('button', { name: 'Same for all' }).click();
   await page.getByLabel('Location').fill('Attic');
   await page.getByRole('button', { name: 'Done' }).click();
 
@@ -188,34 +188,117 @@ test('a hand scanner works on any screen', async ({ page }) => {
 test('the collection is searched, filtered and sorted', async ({ page, request }) => {
   await keep(request, ['Sky Harbour', 'Night Ferry Express', 'The Lamp at Grey Point', 'Harbour Lamps']);
   await page.goto('/');
-  const shelf = page.getByRole('list', { name: 'Collection' });
-  await expect(shelf.getByRole('listitem')).toHaveCount(4);
+  const items = page.getByRole('list', { name: 'Collection' }).getByRole('listitem');
+  await expect(items).toHaveCount(4);
 
+  await page.getByRole('button', { name: 'Search' }).click();
   await page.getByRole('searchbox').fill('harb');
-  await expect(shelf.getByRole('listitem')).toHaveText([/Harbour Lamps/, /Sky Harbour/]);
+  await expect(items).toHaveText([/Harbour Lamps/, /Sky Harbour/]);
+  await expect(page.getByRole('button', { name: 'All 2' })).toBeVisible();
   await page.getByRole('button', { name: 'Clear the search' }).click();
   await page.getByLabel('Sort by').selectOption('Title');
-  await expect(shelf.getByRole('listitem')).toHaveText([/Harbour Lamps/, /The Lamp at Grey Point/, /Night Ferry Express/, /Sky Harbour/]);
+  await expect(items).toHaveText([/Harbour Lamps/, /The Lamp at Grey Point/, /Night Ferry Express/, /Sky Harbour/]);
 
   await page.getByRole('button', { name: /^Games/ }).click();
   await page.getByRole('button', { name: 'Filter' }).click();
   await page.getByRole('button', { name: 'GameCube 1' }).click();
   await page.getByRole('button', { name: 'Show 1 item' }).click();
-  await expect(shelf.getByRole('listitem')).toHaveText([/Night Ferry Express/]);
+  await expect(items).toHaveText([/Night Ferry Express/]);
 });
 
 test('covers of every shape get one size, and those of one kind the shape of that kind', async ({ page, request }) => {
   await keep(request, ['Sky Harbour', 'Orbit Janitor', 'Moss & Ember', 'The Umbrella Thieves', 'Harbour Lamps', 'The Salt Ledger']);
   await page.goto('/');
-  const covers = page.locator('.shelf .cover');
+  const covers = page.locator('.covers .cover');
   await expect(covers).toHaveCount(6);
   const sizes = () => covers.evaluateAll((all) => [...new Set(all.map((cover) => cover.getBoundingClientRect()).map(({ width, height }) => `${Math.round(width)} x ${Math.round(height)}`))]);
-  expect(await sizes()).toHaveLength(1);
+  await expect.poll(sizes).toHaveLength(1);
+  const rows = () => covers.evaluateAll((all) => new Set(all.map((cover) => Math.round(cover.getBoundingClientRect().top))).size);
+  expect(await rows()).toBe(2);
+  await page.getByRole('button', { name: '3 across' }).click();
+  await page.getByRole('button', { name: '4 across' }).click();
+  await expect(page.getByRole('button', { name: '6 across' })).toBeVisible();
+  expect(await rows()).toBe(1);
 
   await page.getByRole('button', { name: /^Music/ }).click();
   await expect(covers).toHaveCount(1);
-  const [music] = await sizes();
-  expect(music.split(' x ')[0]).toBe(music.split(' x ')[1]);
+  await expect.poll(async () => new Set((await sizes()).join().split(' x ')).size).toBe(1);
+});
+
+test('on the shelf every platform has its place, and a box comes forward before it opens', async ({ page, request }) => {
+  await keep(request, ['Night Ferry Express', 'Sky Harbour', 'Moss & Ember', 'Tumble Town Deluxe', 'Harbour Lamps', 'The Salt Ledger']);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Shelf' }).click();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['PlayStation 2 1', 'Nintendo Switch 1', 'Wii 1', 'GameCube 1', 'CD 1', 'Books 1']);
+
+  const box = page.getByRole('link', { name: 'Sky Harbour' });
+  const { width } = await box.boundingBox();
+  await box.click();
+  await expect(page.getByRole('heading', { name: 'Sky Harbour, 2003' })).toBeVisible();
+  await expect.poll(async () => (await box.boundingBox()).width).toBeGreaterThan(width * 4);
+  expect(new URL(page.url()).pathname).toBe('/');
+  await box.click();
+  await expect(page.getByRole('heading', { name: 'Sky Harbour', level: 1 })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Collection' }).click();
+  await expect(page.getByRole('heading', { name: 'Sky Harbour, 2003' })).toBeVisible();
+  await page.getByLabel('Sort by').selectOption('Title');
+  await expect(page.locator('.spine')).toHaveText([/Harbour Lamps/, /Moss & Ember/, /Night Ferry Express/, /The Salt Ledger/, /Sky Harbour/, /Tumble Town Deluxe/]);
+});
+
+test('sweeping goes from one item to the next in the order of the collection, and back is one step', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour', 'Moss & Ember', 'Tumble Town Deluxe']);
+  await page.goto('/');
+  await page.getByLabel('Sort by').selectOption('Title');
+  await page.getByRole('link', { name: /Sky Harbour/ }).click();
+  await expect(page.getByRole('heading', { name: 'Sky Harbour', level: 1 })).toBeVisible();
+  const colorOf = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  const before = { address: page.url(), color: await colorOf() };
+
+  await page.locator('.strip').evaluate((strip) => strip.scrollBy({ left: strip.clientWidth, behavior: 'smooth' }));
+  await expect(page.getByRole('heading', { name: 'Tumble Town Deluxe', level: 1 })).toBeVisible();
+  await expect.poll(() => page.url()).not.toBe(before.address);
+  expect(await colorOf()).not.toBe(before.color);
+  await expect(page.getByRole('link', { name: /^Next/ })).toBeHidden();
+
+  await page.locator('.strip').evaluate((strip) => strip.scrollBy({ left: -strip.clientWidth, behavior: 'smooth' }));
+  await expect.poll(() => page.url()).toBe(before.address);
+  await page.getByRole('link', { name: 'Next Tumble Town Deluxe' }).click();
+  await expect(page.getByRole('heading', { name: 'Tumble Town Deluxe', level: 1 })).toBeVisible();
+  await expect.poll(() => page.url()).not.toBe(before.address);
+  await page.goBack();
+  await expect(page.getByRole('list', { name: 'Collection' })).toBeVisible();
+});
+
+test('going back lands where one was, or at the item that one swept to', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  const titles = Array.from({ length: 40 }, (_, index) => `Shelf Filler ${index + 11}`);
+  await Promise.all(titles.map((title) => request.post('/api/items', { data: { kind: 'game', title } })));
+  await page.goto('/');
+  await page.getByLabel('Sort by').selectOption('Title');
+  const list = page.getByRole('list', { name: 'Collection' });
+  const tile = (title) => list.getByRole('link', { name: title });
+  await expect(list.getByRole('listitem').first()).toHaveText(/^Shelf Filler 11/);
+  await page.evaluate(() => window.scrollTo(0, 640));
+
+  // Without pressing yet: the test scrolls by itself to what it presses.
+  await tile('Shelf Filler 30').click({ trial: true });
+  const place = await page.evaluate(() => window.scrollY);
+  expect(place).toBeGreaterThan(300);
+  await tile('Shelf Filler 30').click();
+  await expect(page.getByRole('heading', { name: 'Shelf Filler 30', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Collection' }).click();
+  await expect(tile('Shelf Filler 30')).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(place);
+
+  await tile('Shelf Filler 30').click();
+  for (const title of titles.slice(20, 30)) {
+    await page.getByRole('link', { name: `Next ${title}` }).click();
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+  }
+
+  await page.goBack();
+  await expect(tile('Shelf Filler 40')).toBeInViewport();
 });
 
 test('a change is there at once, also on another device', async ({ page, context, request }) => {
@@ -312,18 +395,19 @@ test('one\'s own photo becomes the cover, and an item is deleted after a questio
 test('without a connection the collection opens and scanning goes on', async ({ page, context, request }) => {
   await keep(request, ['Sky Harbour', 'Moss & Ember']);
   await page.goto('/');
-  await expect(page.locator('.shelf li')).toHaveCount(2);
+  await expect(page.locator('.covers li')).toHaveCount(2);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
-  await expect.poll(() => page.locator('.shelf img').evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0))).toBe(true);
+  await expect.poll(() => page.locator('.covers img').evaluateAll((images) => images.every((image) => image.complete && image.naturalWidth > 0))).toBe(true);
   await page.waitForTimeout(600);
 
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText('No connection. This is what the device remembers.')).toBeVisible();
-  await expect(page.locator('.shelf li')).toHaveCount(2);
-  expect(await page.locator('.shelf img').evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true);
+  await expect(page.locator('.covers li')).toHaveCount(2);
+  expect(await page.locator('.covers img').evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.ready.then((fonts) => [...fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family.replaceAll('"', ''))))).toContain('Instrument Sans Variable');
   await page.goto('/queue');
   await page.goto('/scan');
   await page.getByRole('button', { name: 'Type' }).click();

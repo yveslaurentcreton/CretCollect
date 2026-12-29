@@ -22,7 +22,7 @@ export function Sheet({ title, onClose, children }: SheetProps) {
       <div className="sheet-body">
         <header>
           <h2>{title}</h2>
-          <button type="button" className="round" aria-label={t.close} onClick={() => dialog.current?.close()}>
+          <button type="button" className="symbol" aria-label={t.close} onClick={() => dialog.current?.close()}>
             <Icon name="close" />
           </button>
         </header>

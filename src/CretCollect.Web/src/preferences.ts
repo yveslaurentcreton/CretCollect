@@ -6,8 +6,11 @@ import type { Language } from './fields';
 export interface Preferences {
   language: Language | null;
   theme: 'light' | 'dark' | null;
-  view: 'shelf' | 'list';
+  view: 'covers' | 'list' | 'spines';
   sort: 'added' | 'title' | 'released' | 'rating';
+  shelfOrder: 'format' | 'title' | 'color';
+  // How small the covers are, from 0 to 3.
+  density: number;
   hasSound: boolean;
   scanKind: Kind | null;
   // What holds for everything that is scanned now.
@@ -16,7 +19,7 @@ export interface Preferences {
 }
 
 const key = 'preferences';
-const standard: Preferences = { language: null, theme: null, view: 'shelf', sort: 'added', hasSound: true, scanKind: null, scanCopy: {}, cameraId: null };
+const standard: Preferences = { language: null, theme: null, view: 'covers', sort: 'added', shelfOrder: 'format', density: 1, hasSound: true, scanKind: null, scanCopy: {}, cameraId: null };
 
 function load(): Preferences {
   try {

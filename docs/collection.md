@@ -1,23 +1,40 @@
 # Your collection
 
-All covers have the same size, so many of them are easy to look over. One with another
-shape, such as an album between games, stands in its place whole. Press a cover to see
-everything about it.
+The large words at the top are the kinds that you have, each with how many there are.
+Below them you choose how to look at them:
+
+| | What you see |
+| --- | --- |
+| **Covers** | The covers from edge to edge, all of one size. One with another shape, such as an album between games, stands in its place whole. **3 across** makes them smaller or larger |
+| **List** | The titles, with the platform and the year |
+| **Shelf** | The spines, as they stand at home. Press one and the box comes forward; press it again to open it |
+
+## On the shelf
+
+The spines are drawn, because photos of them hardly exist. A spine has the colour of the
+left side of its cover and the mark of its platform. It is as high as the real box, and a
+book is as thick as its pages make it.
+
+Boxes stand together by platform, or by format for films and music. You can also have
+them by title or by colour.
 
 ## Finding something
 
 - **Search** looks at every word that an item holds: its title, artist, author and
-  platform, but also your own notes and its place.
-- **Games**, **Films**, **Music** and **Books** show one kind. The **filter** beside it
-  offers the values that you really have.
+  platform, but also your own notes and its place. The numbers beside the kinds count
+  what was found.
+- **Filter** offers the values that you really have. Choose a kind first to filter by
+  what belongs to it, such as the platform of a game.
 - Sort by what you added last, title, release date or your rating. Titles are sorted
   without "The", "A", "De", "Het" and "Een" in front.
-- The button at the right switches between covers and a list.
 
 ## Reading and changing
 
-An item opens to read: everything that is known about it, and at the bottom the pages
-where it was found. What is not filled in stays out.
+An item opens to read, in the colour of its cover: everything that is known about it, and
+at the bottom the pages where it was found. What is not filled in stays out.
+
+Sweep the cover aside for the next one, in the order in which the collection stands. On a
+computer the arrow keys do the same.
 
 **Edit** makes a form of it, in two parts:
 

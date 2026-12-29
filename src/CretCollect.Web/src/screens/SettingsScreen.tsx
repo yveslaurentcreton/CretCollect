@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { api, type LookupService } from '../api';
 import type { Language } from '../fields';
 import { isInstalled, useInstallOffer } from '../install';
-import { Chips } from '../parts/Chips';
-import { Icon } from '../parts/Icon';
+import { Choices } from '../parts/Choices';
+import { Nav } from '../parts/Nav';
 import { prefer, usePreferences } from '../preferences';
-import { goBack } from '../router';
 import { useStore } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 
@@ -22,15 +21,13 @@ export function SettingsScreen() {
   const hasDecimalComma = (1.5).toLocaleString(navigator.language).includes(',');
   return (
     <div className="settings">
-      <header className="screen-top">
-        <button type="button" className="round only-phone" aria-label={t.back} onClick={() => goBack('/')}>
-          <Icon name="back" />
-        </button>
-        <h1>{t.settings}</h1>
-      </header>
-      <section className="part">
+      <Nav above="/" name={t.collection} />
+      <h1 className="words">
+        <span>{t.settings}</span>
+      </h1>
+      <section>
         <h2>{t.language}</h2>
-        <Chips<Language | 'auto'>
+        <Choices<Language | 'auto'>
           label={t.language}
           options={[
             { value: 'auto', name: t.automatic },
@@ -41,9 +38,9 @@ export function SettingsScreen() {
           onChange={(value) => prefer({ language: value === 'auto' || value === null ? null : value })}
         />
       </section>
-      <section className="part">
+      <section>
         <h2>{t.look}</h2>
-        <Chips<'auto' | 'light' | 'dark'>
+        <Choices<'auto' | 'light' | 'dark'>
           label={t.look}
           options={[
             { value: 'auto', name: t.automatic },
@@ -54,9 +51,9 @@ export function SettingsScreen() {
           onChange={(value) => prefer({ theme: value === 'auto' || value === null ? null : value })}
         />
       </section>
-      <section className="part">
+      <section>
         <h2>{t.sound}</h2>
-        <Chips<'on' | 'off'>
+        <Choices<'on' | 'off'>
           label={t.sound}
           options={[
             { value: 'on', name: t.soundOn },
@@ -66,32 +63,32 @@ export function SettingsScreen() {
           onChange={(value) => prefer({ hasSound: value === 'on' })}
         />
       </section>
-      <section className="part">
+      <section>
         <h2>{t.lookups}</h2>
         <Lookups />
       </section>
-      <section className="part">
+      <section>
         <h2>{t.onYourPhone}</h2>
         {isInstalled() ? <p>{t.isInstalled}</p> : window.isSecureContext ? <p>{t.installHow}</p> : <p>{t.installNeedsHttps}</p>}
         {install && (
-          <button type="button" onClick={install}>
+          <button type="button" className="link" onClick={install}>
             {t.install}
           </button>
         )}
       </section>
-      <section className="part">
+      <section>
         <h2>{t.download}</h2>
         <p>{t.downloadText}</p>
-        <div className="chips">
-          <a className="button" href={`/api/export/collection.csv${hasDecimalComma ? '?separator=;' : ''}`} download>
+        <div className="choices">
+          <a className="link" href={`/api/export/collection.csv${hasDecimalComma ? '?separator=;' : ''}`} download>
             {t.asTable}
           </a>
-          <a className="button" href="/api/export/collection.json" download>
+          <a className="link" href="/api/export/collection.json" download>
             {t.asFile}
           </a>
         </div>
       </section>
-      <p className="footnote">
+      <p className="quiet-text">
         {about && `${about.name} · ${t.version(about.version)} · `}
         <a href={documentation} target="_blank" rel="noreferrer" lang={shown}>
           {t.documentation}

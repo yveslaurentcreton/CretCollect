@@ -21,7 +21,7 @@ curl http://localhost:8080/api/items
       "kind": "game",
       "title": "Sky Harbour",
       "barcode": "9520000101015",
-      "picture": { "id": "0123456789abcdef0123456789abcdef", "width": 600, "height": 851, "color": "#8e5567" },
+      "picture": { "id": "0123456789abcdef0123456789abcdef", "width": 600, "height": 851, "color": "#7a2f86", "edge": "#2b1746" },
       "details": { "platform": "PlayStation 2", "region": "PAL", "releaseDate": "2003-05-02" },
       "copy": { "completeness": "complete", "location": "Attic", "rating": 4 },
       "addedAt": "2026-12-28T10:00:00+00:00",
@@ -35,7 +35,9 @@ curl http://localhost:8080/api/items
 `version` changes with every change. It is also the `ETag` of the answer: send it back as
 `If-None-Match`, and an unchanged collection answers `304`.
 
-A picture has two sizes: `/api/pictures/<id>-s.webp` and `/api/pictures/<id>-l.webp`.
+A picture has two sizes: `/api/pictures/<id>-s.webp` and `/api/pictures/<id>-l.webp`. Its
+`color` is the one that tells the cover apart, and `edge` the one at its left side, where
+the spine of the box begins.
 
 ## Add and change
 

@@ -27,9 +27,9 @@ function drawBoxes(boxes) {
     context.fillStyle = '#6b5138';
     context.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Each box is held for a second. In between the table is empty.
-    const round = now / 1_300;
-    if (round % 1 < 0.23) {
+    // Each box is held for a second and a half, so that a busy machine sees it twice. In between the table is empty.
+    const round = now / 1_800;
+    if (round % 1 < 0.17) {
       return;
     }
 
@@ -44,6 +44,11 @@ function drawBoxes(boxes) {
     context.fillStyle = '#000';
     [...bars].forEach((bar, index) => bar === '1' && context.fillRect(-285 + index * 6, -110, 6, 220));
   };
+
+  // The player of WebKit stands still now and then when the machine is busy, while its clock goes on. So the picture to
+  // read comes from the drawing itself.
+  const makeBitmap = window.createImageBitmap.bind(window);
+  window.createImageBitmap = (source, ...rest) => makeBitmap(source instanceof HTMLVideoElement ? canvas : source, ...rest);
   const getUserMedia = async () => {
     setInterval(draw, 33);
     return canvas.captureStream(30);

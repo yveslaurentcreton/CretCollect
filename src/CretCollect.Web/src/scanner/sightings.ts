@@ -4,12 +4,15 @@ const forgottenAfter = 1_500;
 const together = 700;
 
 export class Sightings {
-  private candidate: { code: string; at: number } | undefined;
+  private candidate: { code: string; at: number; picture: number } | undefined;
   private held: { code: string; at: number } | undefined;
+  private pictures = 0;
 
-  // The code when it is new, or null. Two pictures have to agree, because one may be misread. A code that stays in view
-  // counts once, until it was away for a while.
+  // The code when it is new, or null. Two pictures have to agree, because one may be misread: two shortly after each other,
+  // or two in a row, however long a slow phone takes for one. A code that stays in view counts once, until it was away for
+  // a while.
   see(code: string | undefined, now: number): string | null {
+    this.pictures += 1;
     if (this.held !== undefined && now - this.held.at > forgottenAfter) {
       this.held = undefined;
     }
@@ -23,8 +26,10 @@ export class Sightings {
       return null;
     }
 
-    if (code !== this.candidate?.code || now - this.candidate.at > together) {
-      this.candidate = { code, at: now };
+    const { candidate } = this;
+    const isAgreed = candidate?.code === code && (now - candidate.at <= together || this.pictures - candidate.picture === 1);
+    if (!isAgreed) {
+      this.candidate = { code, at: now, picture: this.pictures };
       return null;
     }
 

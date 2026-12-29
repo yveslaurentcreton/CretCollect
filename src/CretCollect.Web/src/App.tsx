@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { enterCode, findKnown } from './actions';
 import { showBarcode, readBarcode } from './barcode';
-import { Icon, type IconName } from './parts/Icon';
+import { Count } from './parts/Count';
 import { Link } from './parts/Link';
 import { Mark } from './parts/Mark';
 import { ToastBar } from './parts/ToastBar';
+import { colorBrowser } from './paper';
 import { preferences, usePreferences } from './preferences';
 import { partOf, usePath } from './router';
 import { listenToHandScanner } from './scanner/handScanner';
@@ -40,15 +41,17 @@ export function App() {
     } else {
       document.documentElement.dataset.theme = theme;
     }
+
+    colorBrowser();
   }, [theme]);
   useHandScanner();
 
-  const isScanning = section === 'scan';
+  // A phone gives the whole screen to an item and to what is filled in. A larger screen has room for the bar.
+  const isFull = section === 'items' || section === 'add' || section === 'settings' || (section === 'queue' && id !== undefined);
   return (
-    <div className="app" data-section={section || 'collection'}>
-      {!isScanning && <Navigation section={section} />}
+    <div className={isFull ? 'app full' : 'app'}>
+      <Bar section={section} />
       <main>
-        <OfflineNotice />
         {/* Kept as it is while another screen is open, so going back is instant and in the same place. */}
         <div hidden={section !== ''}>
           <CollectionScreen />
@@ -68,7 +71,7 @@ function Screen({ section, id, isEditing }: { section: string; id: string | unde
     case '':
       return null;
     case 'items':
-      return isEditing ? <EditScreen key={id} id={id ?? ''} /> : <ItemScreen key={id} id={id ?? ''} />;
+      return isEditing ? <EditScreen key={id} id={id ?? ''} /> : <ItemScreen id={id ?? ''} />;
     case 'queue':
       return id === undefined ? <QueueScreen /> : <ReviewScreen id={id} />;
     case 'scan':
@@ -81,7 +84,7 @@ function Screen({ section, id, isEditing }: { section: string; id: string | unde
       return (
         <div className="empty">
           <p>{t.notFoundPage}</p>
-          <Link to="/" className="button">
+          <Link to="/" className="main">
             {t.collection}
           </Link>
         </div>
@@ -89,51 +92,34 @@ function Screen({ section, id, isEditing }: { section: string; id: string | unde
   }
 }
 
-function Navigation({ section }: { section: string }) {
+function Bar({ section }: { section: string }) {
   const t = useTexts();
   const waiting = useStore((state) => state.entries.length + state.outbox.length);
-  const needsYou = useStore((state) => state.entries.some(({ state: entry }) => entry === 'check' || entry === 'notFound' || entry === 'failed'));
-  const link = (to: string, name: string, icon: IconName, isCurrent: boolean) => (
-    <Link to={to} aria-current={isCurrent ? 'page' : undefined}>
-      <Icon name={icon} />
-      <span>{name}</span>
-    </Link>
-  );
-  return (
-    <nav className="tabs">
-      <strong className="brand">
-        <Mark />
-        CretCollect
-      </strong>
-      {link('/', t.collection, 'collection', section === '' || section === 'items')}
-      <Link to="/scan" className="scan-tab" onLeave={prepareSound}>
-        <Icon name="scan" />
-        <span>{t.scan}</span>
-      </Link>
-      <Link to="/queue" aria-current={section === 'queue' ? 'page' : undefined}>
-        <span className="with-badge">
-          <Icon name="queue" />
-          {waiting > 0 && (
-            <span className="badge" data-asks={needsYou || undefined}>
-              {waiting}
-            </span>
-          )}
-        </span>
-        <span>{t.queue}</span>
-      </Link>
-      <span className="only-wide">{link('/settings', t.settings, 'settings', section === 'settings')}</span>
-    </nav>
-  );
-}
-
-function OfflineNotice() {
-  const t = useTexts();
   const isOnline = useStore((state) => state.isOnline);
-  return isOnline ? null : (
-    <p className="offline" role="status">
-      <Icon name="offline" />
-      {t.offline}
-    </p>
+  const needsYou = useStore((state) => state.entries.some(({ state: entry }) => entry === 'check' || entry === 'notFound' || entry === 'failed'));
+  const isHere = (name: string) => (section === name ? 'page' : undefined);
+  return (
+    <nav className="bar">
+      <Mark />
+      <Link to="/" aria-current={isHere('') ?? isHere('items')}>
+        {t.collection}
+      </Link>
+      <Link to="/scan" className="main" aria-current={isHere('scan')} onLeave={prepareSound}>
+        {t.scan}
+      </Link>
+      <Link to="/queue" aria-current={isHere('queue')} data-asks={needsYou || undefined}>
+        {t.queue}
+        {waiting > 0 && <Count value={waiting} />}
+      </Link>
+      <Link to="/settings" className="only-wide" aria-current={isHere('settings')}>
+        {t.settings}
+      </Link>
+      {!isOnline && (
+        <p className="offline" role="status">
+          {t.offline}
+        </p>
+      )}
+    </nav>
   );
 }
 

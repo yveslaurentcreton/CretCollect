@@ -29,6 +29,22 @@ internal static class SamplePictures
         return data.ToArray();
     }
 
+    // A cover of 300 by 400 points on one colour, with parts in others.
+    public static byte[] Cover(SKColor ground, params (SKRectI Place, SKColor Color)[] parts)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(300, 400));
+        surface.Canvas.Clear(ground);
+        foreach (var (place, color) in parts)
+        {
+            using var paint = new SKPaint { Color = color };
+            surface.Canvas.DrawRect(place, paint);
+        }
+
+        using var image = surface.Snapshot();
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
     // As a phone stores it when it is held upright: the sensor's picture lies on its side, with a note to turn it a
     // quarter to the right. Its left half is red, so the upright picture is red at the top.
     public static byte[] PhotoOnItsSide(int width, int height)

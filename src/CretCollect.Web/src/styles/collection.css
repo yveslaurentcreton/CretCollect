@@ -1,0 +1,75 @@
+/* The top stays in sight: the kinds as large words, and below them what can be done. */
+.top { position: sticky; z-index: 4; top: 0; padding-top: var(--safe-top); background: var(--ground); view-transition-name: top; }
+.headline { display: flex; align-items: center; padding-top: 7px; }
+.headline .words { flex: 1; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+.headline .symbol { margin-right: 6px; color: var(--quiet); }
+.tools { display: flex; align-items: center; gap: 18px; min-height: 40px; padding: 0 var(--side); }
+.tools button { min-height: 40px; white-space: pre; }
+.views { display: flex; flex: 1; gap: 14px; }
+.views button { color: var(--quiet); }
+.views [aria-pressed='true'] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.search { position: relative; display: flex; flex: 1; align-items: center; }
+.search input { min-height: 40px; padding-right: 40px; font-size: 18px; }
+.search .symbol { position: absolute; right: -11px; }
+.arrange { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 var(--side); color: var(--quiet); font-size: 15px; }
+.arrange .link { min-height: 40px; }
+
+/* What is scrolled to stays clear of the top and of the bar. */
+.covers li, .list li, .spine { scroll-margin: calc(var(--safe-top) + 104px) 0 calc(var(--bar) + var(--safe-bottom) + 12px); }
+
+/* From edge to edge. The browser leaves out what is not in sight; the shape of a place holds its room. */
+.covers { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: 3px; }
+.covers li { aspect-ratio: var(--frame); content-visibility: auto; }
+.copy { position: relative; display: block; color: inherit; text-decoration: none; touch-action: manipulation; }
+.covers .cover { width: 100%; }
+.covers .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (hover: hover) {
+  .covers .copy:is(:hover, :focus-visible) .name { inset: auto 0 0; display: grid; width: auto; height: auto; padding: 8px 9px 9px; background: var(--ground); clip-path: none; font-stretch: 86%; line-height: 1.15; }
+  .covers .name strong { font-weight: 600; }
+  .covers .name small { color: var(--quiet); }
+}
+
+.list { display: grid; gap: 3px; }
+.list li { content-visibility: auto; contain-intrinsic-size: auto 69px; }
+.list .copy { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding-right: var(--side); }
+.list .caption strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.year { color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* Spine beside spine on a board. When a box comes forward, the others move up for it. */
+.shelf { --above: 138px; display: flex; flex-direction: column; min-height: calc(100dvh - var(--above) - var(--bar) - var(--safe-top) - var(--safe-bottom)); padding: 0 var(--side); }
+.board { position: relative; display: flex; align-items: flex-end; gap: 22px; margin: 0 calc(var(--side) * -1) 8px; padding: 10px var(--side) 0; content-visibility: auto; contain-intrinsic-size: auto 208px; }
+.board::after { content: ''; position: absolute; inset: auto 0 31px; height: 3px; background: var(--ink); }
+.board section { position: relative; flex: 0 1 auto; min-width: var(--name); padding-bottom: 34px; }
+.board ul { display: flex; align-items: flex-end; gap: 2px; }
+.board h2 { position: absolute; bottom: 0; left: 0; width: 100%; height: 31px; padding-top: 7px; font-size: 14px; font-stretch: 86%; line-height: 1.2; letter-spacing: 0; white-space: nowrap; }
+/* The name of the box that came forward has the whole board. */
+.board:has(.pulled) section { min-width: 0; }
+.board:has(.pulled) h2 { visibility: hidden; }
+.board section:has(.pulled) { position: static; }
+.board section:has(.pulled) h2 { left: var(--side); width: calc(100% - var(--side) * 2); overflow: hidden; text-overflow: ellipsis; visibility: visible; }
+.spine { position: relative; width: var(--width); min-width: 12px; height: var(--height); }
+.spine a { position: absolute; inset: 0; touch-action: manipulation; }
+.side { position: absolute; inset: 0 auto 0 0; display: flex; flex-direction: column; align-items: center; width: var(--width); max-width: 100%; overflow: hidden; background: var(--spine, var(--sunken)); color: var(--spine-ink, var(--ink)); font: 700 var(--letter) / 1 'Sofia Sans Extra Condensed', 'Instrument Sans Variable', sans-serif; font-stretch: 75%; transform-origin: 0 50%; }
+/* A black cap needs an end on a black wall, and a white one on a white wall. */
+.side::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.32); }
+.side i { flex: none; align-self: stretch; padding: 5px 0 4px; background: var(--cap); color: var(--cap-ink); font-size: 11px; font-style: normal; text-align: center; white-space: nowrap; }
+.side span { min-height: 0; padding: 7px 0; overflow: hidden; letter-spacing: 0.012em; text-overflow: ellipsis; white-space: nowrap; writing-mode: vertical-rl; text-orientation: sideways; }
+.front { position: absolute; inset: 0 0 0 7px; overflow: hidden; transform: scaleX(0); transform-origin: 0 50%; }
+.front .cover { width: 100%; height: 100%; }
+.front img { object-fit: fill; }
+.pulled { z-index: 1; flex: none; width: calc(var(--front) + 7px); margin-inline: 6px; }
+.pulled .side { max-width: none; filter: brightness(0.72); transform: scaleX(0.3); }
+.pulled .front { transform: none; box-shadow: 0 10px 18px -8px rgb(0 0 0 / 0.6); }
+.board section, .spine, .side, .front { transition: 0.34s cubic-bezier(0.2, 0.8, 0.2, 1); transition-property: width, min-width, margin, transform, translate, filter; }
+
+/* Room for more, down to the end of the screen. */
+.empty-boards { flex: 1; margin-inline: calc(var(--side) * -1); background: repeating-linear-gradient(transparent 0 163px, var(--line) 0 166px, transparent 0 207px); }
+
+.nothing { padding: 60px var(--side); color: var(--quiet); }
+
+/* A wall that waits */
+.empty { position: relative; isolation: isolate; display: grid; align-content: end; justify-items: start; gap: 12px; min-height: calc(100dvh - var(--bar) - var(--safe-bottom)); padding: calc(var(--safe-top) + 40px) var(--side) 28px; }
+.empty p { max-width: 36ch; color: var(--quiet); }
+.empty .main { margin-top: 14px; }
+.empty-wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; position: absolute; z-index: -1; inset: 0 0 auto; -webkit-mask: linear-gradient(#000, transparent 96%); mask: linear-gradient(#000, transparent 96%); }
+.empty-wall i { aspect-ratio: 0.78; background: var(--sunken); }
