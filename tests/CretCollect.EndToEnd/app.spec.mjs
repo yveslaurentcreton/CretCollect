@@ -6,17 +6,20 @@ import { portsOf } from './compose.mjs';
 import { find } from './sample/catalogue.mjs';
 import { photographBarcode } from './sample/film-barcodes.mjs';
 
-// What a browser says when a test takes the connection away, or leaves a page that is still loading the barcode reader.
-const isExpected = (text) => /ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error|streaming compile failed: TypeError: Load failed|falling back to ArrayBuffer/.test(text);
+// What a browser says when a test takes the connection away, or leaves a page that is still loading the barcode reader or
+// still connecting to the news of the service.
+const isExpected = (text) => /ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error|streaming compile failed: TypeError: Load failed|falling back to ArrayBuffer|\/api\/events due to access control checks/.test(text);
 
 // Every test starts with an empty collection, and fails when the browser reports an error or asks another host.
 const test = base.extend({
   // For a test that fills in something wrong: the browser reports every refusal of the service as an error.
   isRefused: [false, { option: true }],
+  // The boxes in front of it come into the queue on their own, so only a test about scanning has one.
+  hasCamera: [false, { option: true }],
   // On the machine itself a browser gives the camera without https.
   baseURL: async ({}, use, { parallelIndex }) => use(`http://localhost:${portsOf(parallelIndex).app}`),
   standIn: async ({}, use, { parallelIndex }) => use((settings) => fetch(`http://127.0.0.1:${portsOf(parallelIndex).standIn}/control`, { method: 'POST', body: JSON.stringify(settings) })),
-  page: async ({ page, baseURL, request, standIn, browserName, isRefused }, use) => {
+  page: async ({ page, baseURL, request, standIn, browserName, isRefused, hasCamera }, use) => {
     const problems = [];
     const isFine = (text) => isExpected(text) || (isRefused && /status of 400/.test(text));
     page.on('pageerror', (error) => problems.push(error.message));
@@ -25,7 +28,9 @@ const test = base.extend({
     await standIn({ mode: 'normal', delay: 300 });
     await clear(request);
     await clearPlaces(request);
-    if (browserName === 'webkit') {
+    if (!hasCamera) {
+      await takeCamera(page);
+    } else if (browserName === 'webkit') {
       await drawCamera(page);
     }
 
@@ -33,6 +38,8 @@ const test = base.extend({
     expect(problems).toEqual([]);
   },
 });
+
+const takeCamera = (page) => page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
 
 async function clear(request) {
   const { items } = await (await request.get('/api/items')).json();
@@ -57,12 +64,19 @@ async function keep(request, titles, copy) {
 
 const row = (page, title) => page.locator('.row', { hasText: title });
 
+// One out of a list that a box opens.
+async function choose(screen, box, name) {
+  await screen.getByRole('combobox', { name: box }).click();
+  await screen.getByRole('option', { name, exact: true }).click();
+  await expect(screen.getByRole('combobox', { name: box })).toHaveText(name);
+}
+
 // A place that is not in the list yet.
 async function writePlace(screen, name) {
-  await screen.getByRole('group', { name: 'Place' }).getByRole('button', { name: 'New place' }).click();
+  await screen.getByRole('combobox', { name: 'Place' }).click();
   await screen.getByRole('textbox', { name: 'New place' }).fill(name);
   await screen.getByRole('textbox', { name: 'New place' }).press('Enter');
-  await expect(screen.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(screen.getByRole('combobox', { name: 'Place' })).toHaveText(name);
 }
 
 async function sortBy(page, name) {
@@ -71,25 +85,68 @@ async function sortBy(page, name) {
   await expect(page.getByRole('button', { name: `Sort by: ${name}` })).toBeVisible();
 }
 
-test('boxes in front of the camera come into the queue one after the other, and are looked up meanwhile', async ({ page, request }) => {
-  await keep(request, ['The Salt Ledger'], { location: 'Study' });
-  await page.goto('/');
-  await page.getByRole('link', { name: 'Scan' }).click();
+test.describe('with a camera', () => {
+  test.use({ hasCamera: true });
 
-  const scans = page.locator('.scans');
-  await expect(scans).toContainText('Sky Harbour');
-  await expect(scans).toContainText('You have this already · Study');
-  await expect(scans).toContainText('Harbour Lamps');
+  // Reading pictures takes long on a busy machine, and a camera that gives none is asked for again after a while.
+  test.slow();
+  const patient = { timeout: 30_000 };
 
-  await page.getByRole('link', { name: /^Queue/ }).click();
-  await expect(row(page, 'Sky Harbour')).toContainText('PlayStation 2');
-  await expect(row(page, 'Harbour Lamps')).toContainText('Robin Sample · CD');
-  await expect(page.locator('.row')).toHaveCount(2);
+  test('boxes in front of the camera come into the queue one after the other, and are looked up meanwhile', async ({ page, request }) => {
+    await keep(request, ['The Salt Ledger'], { location: 'Study' });
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Add', exact: true }).click();
+
+    await expect(row(page, 'Sky Harbour')).toContainText('PlayStation 2', patient);
+    await expect(page.getByRole('status').filter({ hasText: 'The Salt Ledger: You have this already' })).toContainText('Study', patient);
+    await expect(row(page, 'Harbour Lamps')).toContainText('Robin Sample · CD', patient);
+    await expect(page.locator('.row')).toHaveCount(2);
+    await expect(page.getByRole('link', { name: 'Add 2' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('what is the same for all goes along with everything that is scanned', async ({ page, request }) => {
+    await page.goto('/add');
+    await page.getByRole('button', { name: 'Same for all' }).click();
+    await writePlace(page, 'Attic');
+    await page.getByRole('button', { name: 'Done' }).click();
+
+    // The boxes that were scanned before that come by again.
+    await clear(request);
+    await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.map(({ copy }) => copy.location), patient).toContain('Attic');
+  });
+
+  test('a camera that shows nothing is asked for again', async ({ page }) => {
+    await page.addInitScript(() => {
+      const { mediaDevices } = navigator;
+      const give = mediaDevices.getUserMedia.bind(mediaDevices);
+      window.asked = 0;
+      mediaDevices.getUserMedia = async (wanted) => {
+        window.asked += 1;
+        return window.asked === 1 ? document.createElement('canvas').captureStream(0) : give(wanted);
+      };
+    });
+    await page.goto('/add');
+    await expect(row(page, 'Sky Harbour')).toBeVisible(patient);
+    expect(await page.evaluate(() => window.asked)).toBeGreaterThan(1);
+  });
+
+  test('on a larger screen the camera waits until it is asked for, and is remembered', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await page.goto('/add');
+    await expect(page.getByRole('heading', { name: 'Nothing is waiting' })).toBeVisible();
+    await expect(page.locator('.lens')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Scan with the camera' }).click();
+    await expect(row(page, 'Sky Harbour')).toBeVisible(patient);
+    await page.reload();
+    await expect(page.locator('.lens')).toBeVisible();
+    await page.getByRole('button', { name: 'Close the camera' }).click();
+    await expect(page.locator('.lens')).toHaveCount(0);
+  });
 });
 
 test('several versions: the chosen one is looked up and kept', async ({ page, request }) => {
   await enter(request, ['Fjord Riders 98']);
-  await page.goto('/queue');
+  await page.goto('/add');
   await expect(row(page, 'Fjord Riders 98')).toContainText('Which version?');
   await row(page, 'Fjord Riders 98').getByRole('link').click();
   await page.getByRole('button', { name: 'French SLES-99107' }).click();
@@ -107,7 +164,7 @@ test('several versions: the chosen one is looked up and kept', async ({ page, re
 
 test('what is in doubt is answered with a press, and the next one follows', async ({ page, request }) => {
   await enter(request, ['Lantern Tactics', 'Fjord Riders 98']);
-  await page.goto('/queue');
+  await page.goto('/add');
   await expect(row(page, 'Lantern Tactics')).toContainText('Pages disagree · Which cover?');
   await row(page, 'Lantern Tactics').getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'Which cover is yours?' })).toBeVisible();
@@ -126,7 +183,7 @@ test('what is in doubt is answered with a press, and the next one follows', asyn
 
 test('everything that is ready is kept with one press, and that can be undone', async ({ page, request }) => {
   await enter(request, ['Sky Harbour', 'Slow Machinery', 'Lantern Tactics']);
-  await page.goto('/queue');
+  await page.goto('/add');
   await page.getByRole('button', { name: 'Add all 2 to the collection' }).click();
   await expect(page.getByText('2 items added to your collection')).toBeVisible();
   await expect(page.locator('.row')).toHaveCount(1);
@@ -139,12 +196,12 @@ test('everything that is ready is kept with one press, and that can be undone', 
 
 test('what is not found can be filled in by hand', async ({ page, request }) => {
   await enter(request, ['Unknown Harbour']);
-  await page.goto('/queue');
+  await page.goto('/add');
   await row(page, 'Not found').getByRole('link').click();
   await expect(page.getByRole('heading', { name: 'Nothing was found for Unknown Harbour.' })).toBeVisible();
-  await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Game' }).click();
+  await choose(page, 'Kind', 'Game');
   await page.getByLabel('Platform').fill('play');
-  await page.getByRole('button', { name: 'PlayStation 3' }).click();
+  await page.getByRole('option', { name: 'PlayStation 3' }).click();
   await page.getByLabel('Released').fill('5/2009');
   await page.getByLabel('Genre').fill('Puzzle, Party');
   await page.getByRole('button', { name: 'Add to collection' }).click();
@@ -155,7 +212,7 @@ test('what is not found can be filled in by hand', async ({ page, request }) => 
 });
 
 test('codes can be typed and pasted, and a typing error is pointed out', async ({ page }) => {
-  await page.goto('/scan');
+  await page.goto('/add');
   await page.getByRole('button', { name: 'Type' }).click();
   await page.getByLabel(/^Barcode/).fill('9520000101016');
   await page.getByRole('button', { name: 'Look up' }).click();
@@ -163,32 +220,20 @@ test('codes can be typed and pasted, and a typing error is pointed out', async (
 
   await page.getByLabel(/^Barcode/).fill(`${find('Orbit Janitor').barcode}\n${find('Tumble Town Deluxe').barcode}\n\nPaper Kingdom Zero`);
   await page.getByRole('button', { name: 'Look up 3' }).click();
-  await page.goto('/queue');
+  await page.goto('/add');
   await expect(row(page, 'Orbit Janitor')).toBeVisible();
   await expect(row(page, 'Tumble Town Deluxe')).toBeVisible();
   await expect(row(page, 'Paper Kingdom Zero')).toContainText('Game Boy Advance');
 });
 
 test('without a camera, a photo of a barcode is read, also when it lies askew', async ({ page, context }) => {
-  await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
-  await page.goto('/scan');
+  await page.goto('/add');
   await expect(page.getByText('This device has no camera.')).toBeVisible();
   for (const [title, turn] of [['Moss & Ember', 93], ['Orbit Janitor', 40]]) {
     const { barcode } = find(title);
     await page.getByLabel('Take a photo of the barcode').setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: await photographBarcode(context, barcode, turn) });
-    await expect(page.locator('.scans')).toContainText(title);
+    await expect(row(page, title)).toBeVisible();
   }
-});
-
-test('what is the same for all goes along with everything that is scanned', async ({ page, request }) => {
-  await page.goto('/scan');
-  await page.getByRole('button', { name: 'Same for all' }).click();
-  await writePlace(page, 'Attic');
-  await page.getByRole('button', { name: 'Done' }).click();
-
-  // The boxes that were scanned before that come by again.
-  await clear(request);
-  await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.map(({ copy }) => copy.location)).toContain('Attic');
 });
 
 test('a hand scanner works on any screen', async ({ page }) => {
@@ -201,7 +246,7 @@ test('a hand scanner works on any screen', async ({ page }) => {
     await page.keyboard.press('Enter');
     await expect(page.getByText(`${find('Deep Signal Nine').barcode}: In the queue`)).toBeVisible({ timeout: 1_000 });
   }).toPass();
-  await page.getByRole('link', { name: 'Queue' }).click();
+  await page.getByRole('link', { name: 'Add 1' }).click();
   await expect(row(page, 'Deep Signal Nine')).toBeVisible();
 });
 
@@ -283,7 +328,7 @@ test('on the shelf every platform has its place, and a box comes forward before 
   await box.click();
   await expect(page.getByRole('heading', { name: 'Sky Harbour', level: 1 })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Collection' }).click();
+  await page.getByRole('button', { name: 'Back to Collection' }).click();
   await expect(page.getByRole('heading', { name: 'Sky Harbour, 2003' })).toBeVisible();
   await sortBy(page, 'Title');
   await expect(page.locator('.spine')).toHaveText([/Harbour Lamps/, /Moss & Ember/, /Night Ferry Express/, /The Salt Ledger/, /Sky Harbour/, /Tumble Town Deluxe/]);
@@ -330,7 +375,7 @@ test('going back lands where one was, or at the item that one swept to', async (
   expect(place).toBeGreaterThan(300);
   await tile('Shelf Filler 30').click();
   await expect(page.getByRole('heading', { name: 'Shelf Filler 30', level: 1 })).toBeVisible();
-  await page.getByRole('button', { name: 'Collection' }).click();
+  await page.getByRole('button', { name: 'Back to Collection' }).click();
   await expect(tile('Shelf Filler 30')).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBe(place);
 
@@ -423,7 +468,7 @@ test('holding an item begins a choice, holding another one takes all between the
   const ended = await place();
   await page.goBack();
   await expect(page.getByRole('checkbox')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Scan' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add', exact: true })).toBeVisible();
   expect(await place()).toBe(ended);
 
   // A finger that moves on is scrolling, and a short press opens the item as always.
@@ -442,20 +487,20 @@ test('the own places are chosen from, and what stands there goes along with a ch
 
   // Another device that scans for the attic.
   const other = await context.newPage();
-  await other.goto('/scan');
+  await takeCamera(other);
+  await other.goto('/add');
   await other.getByRole('button', { name: 'Same for all' }).click();
 
   // What was written to find one is no place of its own.
-  await other.getByRole('button', { name: 'New place' }).click();
+  await other.getByRole('combobox', { name: 'Place' }).click();
   await other.getByRole('textbox', { name: 'New place' }).fill('stu');
-  await expect(other.getByRole('button', { name: 'Attic', exact: true })).toBeHidden();
-  await other.getByRole('button', { name: 'Study', exact: true }).click();
-  await other.getByRole('button', { name: 'Attic', exact: true }).click();
+  await expect(other.getByRole('option', { name: 'Attic' })).toBeHidden();
+  await other.getByRole('option', { name: 'Study' }).click();
+  await choose(other, 'Place', 'Attic');
 
   await page.goto('/settings');
-  await expect(page.getByText('2 places to choose from')).toBeVisible();
-  await page.getByRole('link', { name: 'Change the places' }).click();
-  const names = page.locator('.places').getByRole('textbox');
+  await page.getByRole('link', { name: 'Change the places 2' }).click();
+  const names = page.locator('.settings').getByRole('textbox');
   const values = () => names.evaluateAll((boxes) => boxes.map(({ value }) => value).filter(Boolean));
   await page.getByRole('textbox', { name: 'New place' }).fill('Cellar');
   await page.getByRole('button', { name: 'Add the place' }).click();
@@ -466,7 +511,7 @@ test('the own places are chosen from, and what stands there goes along with a ch
   await expect(page.getByText('It is called Loft now, also for 2 items')).toBeVisible();
   await expect.poll(values).toEqual(['Cellar', 'Loft', 'Study']);
   expect(await read()).toEqual(['Harbour Lamps: Study', 'Night Ferry Express: Loft', 'Sky Harbour: Loft']);
-  await expect(other.getByRole('button', { name: 'Loft', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(other.getByRole('combobox', { name: 'Place' })).toHaveText('Loft');
   await other.close();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(values).toEqual(['Attic', 'Cellar', 'Study']);
@@ -543,7 +588,7 @@ test.describe('with a mistake', () => {
     await page.getByRole('link', { name: /Sky Harbour/ }).click();
     await page.getByRole('link', { name: 'Edit', exact: true }).click();
     await page.getByLabel('Region').fill('NTSC-U');
-    await page.getByRole('group', { name: 'Kind' }).getByRole('button', { name: 'Film or series' }).click();
+    await choose(page, 'Kind', 'Film or series');
     await page.getByLabel('Barcode').fill('9520000101016');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('This is not a valid barcode. Check the digits.')).toBeVisible();
@@ -592,13 +637,12 @@ test('without a connection the collection opens and scanning goes on', async ({ 
   await expect(page.getByText('No connection. This is what the device remembers.')).toBeVisible();
   await expect(page.locator('.covers li')).toHaveCount(2);
   expect(await page.locator('.covers img').evaluateAll((images) => images.every((image) => image.naturalWidth > 0))).toBe(true);
-  expect(await page.evaluate(() => document.fonts.ready.then((fonts) => [...fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family.replaceAll('"', ''))))).toContain('Instrument Sans Variable');
-  await page.goto('/queue');
-  await page.goto('/scan');
+  expect(await page.evaluate(() => document.fonts.ready.then((fonts) => [...fonts].filter(({ status }) => status === 'loaded').map(({ family }) => family.replaceAll('"', ''))))).toEqual(expect.arrayContaining(['Instrument Sans Variable', 'Quicksand']));
+  await page.goto('/add');
   await page.getByRole('button', { name: 'Type' }).click();
   await page.getByLabel(/^Barcode/).fill(find('Orbit Janitor').barcode);
   await page.getByRole('button', { name: 'Look up' }).click();
-  await page.goto('/queue');
+  await page.goto('/add');
   await expect(row(page, find('Orbit Janitor').barcode)).toContainText('Waiting for a connection');
 
   await context.setOffline(false);
@@ -619,7 +663,7 @@ test.describe('on a slow connection', () => {
     });
     await enter(request, ['Orbit Janitor']);
     const answer = page.waitForResponse('**/api/queue');
-    await page.goto('/queue');
+    await page.goto('/add');
     await (await answer).finished();
     await page.waitForTimeout(400);
     await expect(ready).toBeVisible();
@@ -634,7 +678,7 @@ test('no screen is wider than a small phone, however long the texts are', async 
   await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.every(({ state }) => state === 'check' || state === 'notFound')).toBe(true);
   const { entries } = await (await request.get('/api/queue')).json();
   await request.patch(`/api/items/${items[0].id}`, { data: { title: 'Clouds'.repeat(20), copy: { location: 'Attic'.repeat(20), tags: ['one', 'Two words'.repeat(9)], notes: 'x'.repeat(300) } } });
-  for (const path of ['/', '/choose', ...items.flatMap(({ id }) => [`/items/${id}`, `/items/${id}/edit`]), '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings', '/settings/places']) {
+  for (const path of ['/', '/choose', ...items.flatMap(({ id }) => [`/items/${id}`, `/items/${id}/edit`]), '/add', ...entries.map(({ id }) => `/add/${id}`), '/add/new', '/settings', '/settings/places']) {
     await page.goto(path);
     await page.locator('main').waitFor({ state: 'attached' });
     await page.waitForTimeout(250);
@@ -645,12 +689,140 @@ test('no screen is wider than a small phone, however long the texts are', async 
 test('the queue says why it waits, and goes on by itself', async ({ page, request, standIn }) => {
   await standIn({ mode: 'maximumReached' });
   await enter(request, ['Sky Harbour']);
-  await page.goto('/queue');
+  await page.goto('/add');
   await expect(page.getByText('CretProduct reached its maximum for today.')).toBeVisible();
   await standIn({ mode: 'normal' });
   await page.getByRole('button', { name: 'Try now' }).click();
   await expect(row(page, 'Sky Harbour')).toContainText('PlayStation 2');
   await expect(page.getByText('CretProduct reached its maximum for today.')).toBeHidden();
+});
+
+test('a kind that is off is left out, and a kind can be chosen without the words at the top', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour', 'Moss & Ember', 'The Umbrella Thieves', 'The Salt Ledger']);
+  await page.goto('/');
+  const words = page.getByRole('group', { name: 'Kind' });
+  const covers = page.locator('.covers li');
+  await expect(words.getByRole('button')).toHaveText(['All 4', 'Games 2', 'Films 1', 'Books 1']);
+
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const turn = (name) => page.getByRole('switch', { name }).click();
+  await turn('Films');
+  await page.getByRole('link', { name: 'Collection' }).click();
+  await expect(words.getByRole('button')).toHaveText(['All 3', 'Games 2', 'Books 1']);
+  await expect(covers).toHaveCount(3);
+
+  // The row can go as well while there are more kinds, and then a kind is chosen in the filter.
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await turn('Kinds at the top');
+  await page.getByRole('link', { name: 'Collection' }).click();
+  await expect(words).toBeHidden();
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByRole('button', { name: 'Books 1' }).click();
+  await page.getByRole('button', { name: 'Show 1 item' }).click();
+  await expect(covers).toHaveText([/The Salt Ledger/]);
+  await page.getByRole('button', { name: 'Filter 1' }).click();
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  await page.getByRole('button', { name: 'Show 3 items' }).click();
+  await expect(covers).toHaveCount(3);
+  await page.reload();
+  await expect(covers).toHaveCount(3);
+});
+
+test('one kind needs no words at the top, it cannot go off, and what is added brings its kind back', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour', 'Moss & Ember', 'The Umbrella Thieves']);
+  await page.goto('/settings');
+  const words = page.getByRole('group', { name: 'Kind' });
+  const covers = page.locator('.covers li');
+  await page.getByRole('switch', { name: 'Films' }).click();
+  await expect(page.getByText('Gone now, because there is only one kind.')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Games' })).toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('switch', { name: 'Games' }).click({ force: true });
+  await expect(page.getByRole('switch', { name: 'Games' })).toBeChecked();
+  await page.getByRole('link', { name: 'Collection' }).click();
+  await expect(words).toBeHidden();
+  await expect(covers).toHaveCount(2);
+
+  await enter(request, ['The Mapmaker\'s Tide']);
+  await page.getByRole('link', { name: 'Add 1' }).click();
+  await page.getByRole('button', { name: 'Add 1 to the collection' }).click();
+  await expect(page.getByText('Shown again: Films')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(row(page, 'The Mapmaker\'s Tide')).toBeVisible();
+  await page.getByRole('link', { name: 'Collection' }).click();
+  await expect(covers).toHaveCount(2);
+});
+
+test('a list opens below its box, and the keyboard goes through it', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour'], { location: 'Attic' });
+  await request.post('/api/places', { data: { name: 'Study' } });
+  await page.goto('/');
+  await page.getByRole('link', { name: /Sky Harbour/ }).click();
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  const place = page.getByRole('combobox', { name: 'Place' });
+  await place.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option')).toHaveText(['Attic', 'Study', 'No place yet']);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(place).toHaveText('Attic');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(place).toHaveText('Study');
+
+  // What was written counts for whoever goes on without confirming it.
+  await place.click();
+  await page.getByRole('textbox', { name: 'New place' }).fill('Cellar');
+  await page.getByRole('heading', { name: 'My copy' }).click();
+  await expect(place).toHaveText('Cellar');
+
+  const platform = page.getByLabel('Platform');
+  await platform.fill('nintendo');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(platform).toHaveValue(/Nintendo/);
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await place.click();
+  await page.getByRole('option', { name: 'No place yet' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
+  const { items } = await (await request.get('/api/items')).json();
+  expect(Object.keys(items[0].copy)).not.toContain('location');
+  expect(await (await request.get('/api/places')).json()).toEqual(['Cellar', 'Study']);
+});
+
+test('on a larger screen a code is typed or pasted beside the queue', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await page.goto('/add');
+  const box = page.getByLabel(/^Barcode/);
+  await expect(page.getByRole('button', { name: 'Look up' })).toBeDisabled();
+  await box.fill(find('Orbit Janitor').barcode);
+  await box.press('Enter');
+  await expect(row(page, 'Orbit Janitor')).toBeVisible();
+  await expect(box).toHaveValue('');
+  await expect(box).toBeFocused();
+
+  // Once more is no mistake, but it is asked.
+  await box.fill(find('Orbit Janitor').barcode);
+  await box.press('Enter');
+  await expect(page.getByText('Already in the queue')).toBeVisible();
+  await expect(page.locator('.row')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Another' }).click();
+  await expect(page.locator('.row')).toHaveCount(2);
+});
+
+test('an address from before adding became one screen still leads there', async ({ page, request }) => {
+  await enter(request, ['Sky Harbour']);
+  await page.goto('/queue');
+  await expect(page).toHaveURL(/\/add$/);
+  await row(page, 'Sky Harbour').getByRole('link').click();
+  await expect(page).toHaveURL(/\/add\/.+/);
+  const [, id] = page.url().split('/add/');
+  await page.goto(`/queue/${id}`);
+  await expect(page.getByRole('heading', { name: 'Sky Harbour', level: 1 })).toBeVisible();
+  await page.goto('/scan');
+  await expect(page.getByRole('heading', { name: 'Add', level: 1 })).toBeVisible();
 });
 
 test('the app speaks Dutch, and the data can be taken along', async ({ page, request }) => {

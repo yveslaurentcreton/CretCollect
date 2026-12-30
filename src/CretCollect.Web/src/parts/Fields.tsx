@@ -3,10 +3,14 @@ import type { Disagreement, FieldValue, FieldValues, Kind } from '../api';
 import { showBarcode } from '../barcode';
 import { showDate } from '../dates';
 import { copyOf, detailsOf, kinds, type Changes, type Field, type Language } from '../fields';
+import { useIsWide } from '../screen';
 import { getState } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
-import { Choices } from './Choices';
-import { FieldInput, findAlone } from './FieldInput';
+import { Duo } from './Duo';
+import { FieldInput } from './FieldInput';
+import { Icon } from './Icon';
+import { OneOf } from './OneOf';
+import { findAlone } from './pairs';
 
 // What is filled in most stands in sight; the rest opens, or is there when it holds something.
 export const usualFields: ReadonlySet<string> = new Set(['completeness', 'condition', 'location', 'progress', 'rating']);
@@ -25,15 +29,16 @@ export function CopyFields({ kind, values, onChange, errors = {}, isComplete = f
   const t = useTexts();
   const fields = copyOf(kind);
   const shown = fields.filter(({ key }) => isOpen || usualFields.has(key) || values[key] !== undefined);
-  const alone = findAlone(shown);
+  const alone = findAlone(shown, useIsWide());
   return (
     <div className="fields">
       {shown.map((field) => (
         <FieldInput key={field.key} field={field} value={values[field.key]} onChange={(value) => onChange({ [field.key]: value })} error={errors[`copy.${field.key}`]?.[0]} isAlone={alone.has(field.key)} />
       ))}
       {shown.length < fields.length && (
-        <button type="button" className="soft" onClick={() => setIsOpen(true)}>
+        <button type="button" className="tool" onClick={() => setIsOpen(true)}>
           {t.more}
+          <Icon name="down" isSmall />
         </button>
       )}
     </div>
@@ -61,12 +66,12 @@ export function DetailFields({ values, onChange, disagreements = [], errors = {}
   const t = useTexts();
   const language = useLanguage();
   const fields = detailsOf(values.kind);
-  const alone = findAlone([...fields, barcodeField]);
+  const alone = findAlone([...fields, barcodeField], useIsWide());
   return (
     <div className="fields">
       <div className="field long">
-        <span className="label">{t.kind}</span>
-        <Choices label={t.kind} options={kinds.map(({ key, name }) => ({ value: key, name: name[language] }))} value={values.kind} onChange={(kind) => kind && onChange({ kind })} />
+        <label htmlFor="kind">{t.kind}</label>
+        <OneOf id="kind" label={t.kind} options={kinds.map(({ key, name }) => ({ value: key, name: name[language], icon: <Duo of={key} /> }))} value={values.kind} onChange={(kind) => kind && onChange({ kind: kind as Kind })} />
       </div>
       <TitleInput key={values.title} value={values.title} onChange={(title) => onChange({ title })} error={errors.title?.[0]} />
       {fields.map((field) => (
@@ -82,7 +87,7 @@ export function DetailFields({ values, onChange, disagreements = [], errors = {}
       ))}
       <div className={alone.has(barcodeField.key) ? 'field long' : 'field'}>
         <label htmlFor="barcode">{t.barcode}</label>
-        <input id="barcode" key={values.barcode} type="text" inputMode="numeric" autoComplete="off" defaultValue={showBarcode(values.barcode)} onBlur={(event) => onChange({ barcode: event.target.value.trim() })} />
+        <input id="barcode" className="box" key={values.barcode} type="text" inputMode="numeric" autoComplete="off" aria-invalid={errors.barcode !== undefined} defaultValue={showBarcode(values.barcode)} onBlur={(event) => onChange({ barcode: event.target.value.trim() })} />
         {errors.barcode && <p className="error">{t.wrongBarcode}</p>}
       </div>
     </div>
@@ -94,7 +99,7 @@ function TitleInput({ value, onChange, error }: { value: string; onChange: (titl
   return (
     <div className="field long">
       <label htmlFor="title">{t.title}</label>
-      <input id="title" type="text" autoComplete="off" enterKeyHint="done" defaultValue={value} aria-invalid={error !== undefined} onBlur={(event) => onChange(event.target.value.trim())} />
+      <input id="title" className="box" type="text" autoComplete="off" enterKeyHint="done" defaultValue={value} aria-invalid={error !== undefined} onBlur={(event) => onChange(event.target.value.trim())} />
     </div>
   );
 }

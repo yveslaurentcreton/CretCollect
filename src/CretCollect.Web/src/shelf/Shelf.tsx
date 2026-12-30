@@ -22,7 +22,7 @@ const between = 2;
 const widthOfDepth = (depth: number): number => Math.min(46, Math.max(24 - between, 9 + depth * 1.15));
 
 // What the letters of a name take on average, a little wide, so that a name never runs into the next one.
-const widthOfName = (name: string): number => (name === '' ? 0 : Math.round(name.length * 6.5 + 14));
+const widthOfName = (name: string): number => (name === '' ? 0 : Math.round(name.length * 7.9 + 18));
 
 const averageLetter = 0.385;
 const smallestLetter = 10.5;

@@ -200,6 +200,10 @@
       "name": { "en": "Place", "nl": "Plaats" }
     },
     {
+      "key": "rating", "kinds": ["game", "film", "music", "book", "other"], "form": "rating",
+      "name": { "en": "My rating", "nl": "Mijn score" }
+    },
+    {
       "key": "progress", "kinds": ["game"], "form": "choice", "filter": true,
       "name": { "en": "Played", "nl": "Gespeeld" },
       "choices": [
@@ -240,10 +244,6 @@
     {
       "key": "finishedOn", "kinds": ["book"], "form": "date",
       "name": { "en": "Read on", "nl": "Gelezen op" }
-    },
-    {
-      "key": "rating", "kinds": ["game", "film", "music", "book", "other"], "form": "rating",
-      "name": { "en": "My rating", "nl": "Mijn score" }
     },
     {
       "key": "boughtOn", "kinds": ["game", "film", "music", "book", "other"], "form": "date",

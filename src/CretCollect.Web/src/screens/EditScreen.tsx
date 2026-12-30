@@ -6,6 +6,8 @@ import { copyOf, detailsOf, only, withChanges } from '../fields';
 import { usePaper } from '../paper';
 import { CoverButton } from '../parts/CoverSheet';
 import { CopyFields, DetailFields, type ItemValues } from '../parts/Fields';
+import { Form } from '../parts/Form';
+import { Icon } from '../parts/Icon';
 import { Sheet } from '../parts/Sheet';
 import { goBack } from '../router';
 import { useItem } from '../store/store';
@@ -46,7 +48,7 @@ function Edit({ item }: { item: Item }) {
     details: withChanges(item.details, changes.details),
   };
   const picture = changes.picture === undefined ? item.picture : changes.picture;
-  usePaper(picture?.color);
+  usePaper(picture?.color, 'pale');
 
   const save = async () => {
     if (changes === noChanges) {
@@ -85,39 +87,31 @@ function Edit({ item }: { item: Item }) {
   };
 
   return (
-    <article className="item form">
-      <div className="stage">
-        <CoverButton picture={picture} title={values.title} onChoose={(chosen) => edit({ picture: chosen })} />
-      </div>
-      <div className="about">
-        <h1 className="visually-hidden">
-          {t.edit}: {item.title}
-        </h1>
-        <section>
-          <h2>{t.myCopy}</h2>
-          <CopyFields kind={values.kind} values={withChanges(item.copy, changes.copy)} onChange={(copy) => edit({ copy: { ...changes.copy, ...copy } })} errors={errors} isComplete />
-        </section>
-        <section>
-          <h2>{t.details}</h2>
-          <DetailFields values={values} onChange={({ details, ...rest }) => edit({ ...rest, details: { ...changes.details, ...details } })} errors={errors} />
-        </section>
-        <button type="button" className="soft danger" onClick={() => setIsDeleting(true)}>
-          {t.deleteFromCollection}
-        </button>
-      </div>
-      <footer className="actions">
-        <button type="button" onClick={() => goBack(above)}>
-          {t.cancel}
-        </button>
-        <button type="button" className="main" disabled={values.title === '' || isSaving} onClick={() => void save()}>
-          {t.save}
-        </button>
-      </footer>
+    <Form
+      above={above}
+      name={item.title}
+      title={values.title || item.title}
+      cover={<CoverButton picture={picture} onChoose={(chosen) => edit({ picture: chosen })} />}
+      wayOut={{ name: t.cancel, run: () => goBack(above) }}
+      nextStep={{ name: t.save, run: () => void save(), isOff: values.title === '' || isSaving }}
+    >
+      <section className="panel">
+        <h2>{t.myCopy}</h2>
+        <CopyFields kind={values.kind} values={withChanges(item.copy, changes.copy)} onChange={(copy) => edit({ copy: { ...changes.copy, ...copy } })} errors={errors} isComplete />
+      </section>
+      <section className="panel">
+        <h2>{t.details}</h2>
+        <DetailFields values={values} onChange={({ details, ...rest }) => edit({ ...rest, details: { ...changes.details, ...details } })} errors={errors} />
+      </section>
+      <button type="button" className="tool danger" onClick={() => setIsDeleting(true)}>
+        <Icon name="trash" />
+        {t.deleteFromCollection}
+      </button>
       {isDeleting && (
         <Sheet title={t.deleteTitle(item.title)} onClose={() => setIsDeleting(false)}>
           <p>{t.deleteText}</p>
           <footer className="actions">
-            <button type="button" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
+            <button type="button" className="plain" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
               {t.cancel}
             </button>
             <button type="button" className="main danger" onClick={() => void remove()}>
@@ -126,6 +120,6 @@ function Edit({ item }: { item: Item }) {
           </footer>
         </Sheet>
       )}
-    </article>
+    </Form>
   );
 }

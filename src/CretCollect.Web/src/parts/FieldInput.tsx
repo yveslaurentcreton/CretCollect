@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import type { FieldValue } from '../api';
 import { optionsOf, plain } from '../collection/browse';
 import { readDate, showDate, today } from '../dates';
@@ -7,6 +7,7 @@ import { getState } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 import { Choices } from './Choices';
 import { Icon } from './Icon';
+import { List, stepIn } from './List';
 import { PlaceInput } from './PlaceInput';
 
 interface FieldInputProps {
@@ -22,37 +23,14 @@ interface FieldInputProps {
   note?: string | undefined;
 }
 
-// Two of these fit beside each other.
-const isShort = ({ form }: Field): boolean => form === 'text' || form === 'number' || form === 'date' || form === 'price';
-
-// The ones that would have an empty place beside them.
-export function findAlone(fields: readonly Field[]): Set<string> {
-  const alone = new Set<string>();
-  let isHalfway = false;
-  fields.forEach((field, index) => {
-    const next = fields[index + 1];
-    if (!isShort(field)) {
-      isHalfway = false;
-    } else if (isHalfway) {
-      isHalfway = false;
-    } else if (next !== undefined && isShort(next)) {
-      isHalfway = true;
-    } else {
-      alone.add(field.key);
-    }
-  });
-  return alone;
-}
-
 export function FieldInput(props: FieldInputProps) {
   const { field, error, isAlone = false, note } = props;
   const language = useLanguage();
   const id = useId();
-  const isGroup = field.form === 'choice' || field.form === 'rating' || field.form === 'place';
   const name = [field.name[language], note].filter(Boolean).join(' · ');
   return (
-    <div className={isShort(field) && !isAlone ? 'field' : 'field long'}>
-      {isGroup ? <span className="label">{name}</span> : <label htmlFor={id}>{name}</label>}
+    <div className={isAlone ? 'field long' : 'field'} data-form={field.form}>
+      {field.form === 'choice' || field.form === 'rating' ? <span className="label">{name}</span> : <label htmlFor={id}>{name}</label>}
       <Control {...props} id={id} language={language} />
       {error && <p className="error">{error}</p>}
     </div>
@@ -80,13 +58,13 @@ function Control(props: ControlProps) {
     case 'rating':
       return <Rating {...props} />;
     case 'place':
-      return <PlaceInput label={field.name[language]} value={typeof value === 'string' ? value : null} onChange={onChange} />;
+      return <PlaceInput id={id} label={field.name[language]} value={typeof value === 'string' ? value : null} onChange={onChange} />;
     case 'list':
       return <ListInput {...props} />;
     case 'date':
       return <DateInput key={String(value)} {...props} />;
     case 'longText':
-      return <textarea key={String(value)} id={id} rows={2} defaultValue={String(value ?? '')} onBlur={(event) => sendText(event.target.value, value, onChange)} />;
+      return <textarea key={String(value)} id={id} className="box" rows={2} defaultValue={String(value ?? '')} onBlur={(event) => sendText(event.target.value, value, onChange)} />;
     case 'number':
     case 'price':
       return <NumberInput key={String(value)} {...props} />;
@@ -108,52 +86,88 @@ function useSuggestions(field: Field, typed: string, isOpen: boolean, except: re
   return known.filter((name) => !except.includes(name) && plain(name).includes(wanted) && plain(name) !== wanted).slice(0, 12);
 }
 
-function Suggestions({ names, onPick }: { names: string[]; onPick: (name: string) => void }) {
-  return names.length === 0 ? null : (
-    <div className="suggestions">
-      {names.map((name) => (
-        // Before the box loses the focus, which would close this list first.
-        <button key={name} type="button" className="choice" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => onPick(name)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  );
+interface Offer {
+  names: readonly string[];
+  // What the box needs to lead through them, and the list itself.
+  box: { role: 'combobox'; 'aria-expanded': boolean; 'aria-controls': string; 'aria-activedescendant': string | undefined };
+  // Whether the key was for the list.
+  hears: (event: KeyboardEvent) => boolean;
+  list: React.ReactNode;
 }
 
-function TextInput({ field, value, onChange, offered = [], id }: ControlProps) {
+// Names to choose from while someone writes. The arrow keys go through them, and Enter takes one.
+function useOffer(label: string, names: readonly string[], isOpen: boolean, onPick: (name: string) => void, close: () => void): Offer {
+  const id = useId();
+  const [active, setActive] = useState(-1);
+  const isShown = isOpen && names.length > 0;
+  const at = isShown && active < names.length ? active : -1;
+  const pick = (name: string) => {
+    setActive(-1);
+    onPick(name);
+  };
+  const hears = (event: KeyboardEvent): boolean => {
+    const step = isShown ? stepIn(event.key, at, names.length) : null;
+    const chosen = names[at];
+    if (step !== null) {
+      setActive(step);
+    } else if (isShown && event.key === 'Escape') {
+      close();
+    } else if (event.key === 'Enter' && chosen !== undefined) {
+      pick(chosen);
+    } else {
+      return false;
+    }
+
+    event.preventDefault();
+    return true;
+  };
+  return {
+    names,
+    box: { role: 'combobox', 'aria-expanded': isShown, 'aria-controls': id, 'aria-activedescendant': at >= 0 ? `${id}-${at}` : undefined },
+    hears,
+    list: isShown && <List id={id} label={label} options={names.map((name) => ({ value: name, name }))} value={null} active={at} onPick={pick} />,
+  };
+}
+
+function TextInput({ field, value, onChange, offered = [], id, language }: ControlProps) {
   const [text, setText] = useState(String(value ?? ''));
   const [isOpen, setIsOpen] = useState(false);
   const isTyping = text !== String(value ?? '');
-  const names = useSuggestions(field, isTyping ? text : '', isOpen, [text]);
-  const all = [...new Set([...offered.map(String).filter((name) => name !== text), ...names])];
+  const known = useSuggestions(field, isTyping ? text : '', isOpen, [text]);
+  const names = [...new Set([...offered.map(String).filter((name) => name !== text), ...known])];
   const pick = (name: string) => {
     setText(name);
     setIsOpen(false);
     onChange(name);
   };
+  const offer = useOffer(field.name[language], names, isOpen, pick, () => setIsOpen(false));
   return (
-    <>
+    <div className="offers">
       <input
         id={id}
         type="text"
+        className="box"
+        {...offer.box}
         value={text}
         autoComplete="off"
         enterKeyHint="done"
         onFocus={() => setIsOpen(true)}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          setIsOpen(true);
+        }}
         onBlur={() => {
           setIsOpen(false);
           sendText(text, value, onChange);
         }}
-        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+        onKeyDown={(event) => !offer.hears(event) && event.key === 'Enter' && event.currentTarget.blur()}
       />
-      {isOpen && <Suggestions names={all} onPick={pick} />}
-    </>
+      {offer.list}
+    </div>
   );
 }
 
-function ListInput({ field, value, onChange, id }: ControlProps) {
+function ListInput({ field, value, onChange, id, language }: ControlProps) {
   const [text, setText] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const t = useTexts();
@@ -169,29 +183,42 @@ function ListInput({ field, value, onChange, id }: ControlProps) {
       onChange([...chosen, ...added]);
     }
   };
+  const offer = useOffer(field.name[language], names, isOpen, add, () => setIsOpen(false));
   return (
-    <>
-      <div className="list-input">
+    <div className="offers">
+      <div className="box list-input">
         {chosen.map((name) => (
-          <button key={name} type="button" className="choice" aria-label={`${t.remove}: ${name}`} onClick={() => onChange(chosen.filter((other) => other !== name))}>
-            {name}
-            <Icon name="close" />
+          <button key={name} type="button" className="tag" aria-label={`${t.remove}: ${name}`} onClick={() => onChange(chosen.filter((other) => other !== name))}>
+            <span>{name}</span>
+            <Icon name="close" isSmall />
           </button>
         ))}
         <input
           id={id}
           type="text"
+          {...offer.box}
           value={text}
           autoComplete="off"
           enterKeyHint="done"
-          placeholder={t.addValue}
+          placeholder={chosen.length === 0 ? undefined : t.addValue}
           onFocus={() => setIsOpen(true)}
-          onChange={(event) => (event.target.value.endsWith(',') ? add(event.target.value) : setText(event.target.value))}
+          onChange={(event) => {
+            setIsOpen(true);
+            if (event.target.value.endsWith(',')) {
+              add(event.target.value);
+            } else {
+              setText(event.target.value);
+            }
+          }}
           onBlur={() => {
             setIsOpen(false);
             add(text);
           }}
           onKeyDown={(event) => {
+            if (offer.hears(event)) {
+              return;
+            }
+
             if (event.key === 'Enter') {
               event.preventDefault();
               add(text);
@@ -201,22 +228,23 @@ function ListInput({ field, value, onChange, id }: ControlProps) {
           }}
         />
       </div>
-      {isOpen && <Suggestions names={names} onPick={add} />}
-    </>
+      {offer.list}
+    </div>
   );
 }
 
-function NumberInput({ field, value, onChange, id }: ControlProps) {
+function NumberInput({ field, value, onChange, id, language }: ControlProps) {
   const isPrice = field.form === 'price';
+  const unit = isPrice ? getState().about?.currency : field.unit;
   return (
-    <span className="with-unit">
+    <span className="box with-unit">
       <input
         id={id}
         type="text"
         inputMode={isPrice ? 'decimal' : 'numeric'}
         autoComplete="off"
         enterKeyHint="done"
-        defaultValue={value === undefined ? '' : isPrice ? Number(value).toFixed(2) : String(value)}
+        defaultValue={value === undefined ? '' : isPrice ? Number(value).toLocaleString(language, { minimumFractionDigits: 2, useGrouping: false }) : String(value)}
         onBlur={(event) => {
           const text = event.target.value.trim().replace(',', '.');
           const number = Number(text);
@@ -230,8 +258,7 @@ function NumberInput({ field, value, onChange, id }: ControlProps) {
         }}
         onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
       />
-      {field.unit && <span>{field.unit}</span>}
-      {isPrice && <span>{getState().about?.currency}</span>}
+      {unit && <span>{unit}</span>}
     </span>
   );
 }
@@ -240,15 +267,19 @@ function DateInput({ field, value, onChange, id, language }: ControlProps) {
   const [isWrong, setIsWrong] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const t = useTexts();
-  const shown = value === undefined ? '' : showDate(String(value), language);
+
+  // Half of a phone has no room for a long month.
+  const show = (date: string) => showDate(date, language, true);
   const isAboutNow = field.key === 'boughtOn' || field.key === 'finishedOn';
+  const offer = useOffer(field.name[language], isAboutNow ? [t.today] : [], isOpen, () => onChange(today()), () => setIsOpen(false));
   return (
-    <>
+    <div className="offers">
       <input
         id={id}
         type="text"
-        defaultValue={shown}
-        placeholder={t.dateHint}
+        className="box"
+        defaultValue={value === undefined ? '' : show(String(value))}
+        placeholder={isOpen ? t.dateHint : undefined}
         autoComplete="off"
         enterKeyHint="done"
         aria-invalid={isWrong}
@@ -263,23 +294,17 @@ function DateInput({ field, value, onChange, id, language }: ControlProps) {
           const date = readDate(text);
           setIsWrong(text !== '' && date === null);
           if (text === '' || date !== null) {
-            event.target.value = date === null ? '' : showDate(date, language);
+            event.target.value = date === null ? '' : show(date);
             if ((date ?? undefined) !== value) {
               onChange(date);
             }
           }
         }}
-        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+        onKeyDown={(event) => !offer.hears(event) && event.key === 'Enter' && event.currentTarget.blur()}
       />
       {isWrong && <p className="error">{t.wrongDate}</p>}
-      {isOpen && isAboutNow && (
-        <div className="suggestions">
-          <button type="button" className="choice" tabIndex={-1} onPointerDown={(event) => event.preventDefault()} onClick={() => onChange(today())}>
-            {t.today}
-          </button>
-        </div>
-      )}
-    </>
+      {offer.list}
+    </div>
   );
 }
 

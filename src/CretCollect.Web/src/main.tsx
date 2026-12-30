@@ -12,7 +12,7 @@ if (root === null) {
 
 // The letters come with the first screen, so that no line jumps. A slow connection does not hold the screen up.
 const slow = 400;
-const letters = Promise.race([document.fonts.load("1em 'Instrument Sans Variable'"), new Promise((resolve) => setTimeout(resolve, slow))]).catch(() => undefined);
+const letters = Promise.race([Promise.all(["1em 'Instrument Sans Variable'", "700 1em 'Quicksand'"].map((letter) => document.fonts.load(letter))), new Promise((resolve) => setTimeout(resolve, slow))]).catch(() => undefined);
 
 // What the device remembers is read first as well, so the first thing in sight is the collection.
 void Promise.all([start(), letters]).then(() => {

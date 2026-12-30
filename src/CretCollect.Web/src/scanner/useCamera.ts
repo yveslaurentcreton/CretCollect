@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { prefer, preferences } from '../preferences';
 import { readPicture, warmUp } from './reader';
 import { Sightings } from './sightings';
@@ -98,6 +98,10 @@ const show = (video: HTMLVideoElement, stream: MediaStream): Promise<void> => {
   return video.play();
 };
 
+// Now and then a camera is given and shows nothing at all. Asking for it again helps, and otherwise it does not come.
+const patience = 5_000;
+const mostTries = 3;
+
 // Runs the camera while the screen is open and in sight, and reports every code that is scanned, except while it rests.
 export function useCamera(onCode: (code: string) => void, isResting: boolean): Camera {
   const [element, setElement] = useState<HTMLVideoElement | null>(null);
@@ -145,6 +149,26 @@ export function useCamera(onCode: (code: string) => void, isResting: boolean): C
       );
     }
   }, [element, opened]);
+
+  const tries = useRef(0);
+  useEffect(() => {
+    if (isRunning) {
+      tries.current = 0;
+      return undefined;
+    }
+
+    if (opened === null || tries.current >= mostTries) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      if (document.visibilityState === 'visible') {
+        tries.current += 1;
+        setRound((previous) => previous + 1);
+      }
+    }, patience);
+    return () => clearTimeout(timer);
+  }, [opened, isRunning]);
 
   useEffect(() => (element === null || opened === null || isResting ? undefined : watch(element, (code) => report(code))), [element, opened, isResting]);
 

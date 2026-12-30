@@ -13,8 +13,8 @@ are in [its documentation](https://yveslaurentcreton.github.io/CretProduct/confi
 
 A value that is not allowed stops the container at its start; the log says which one.
 
-The language, the light or dark look and the sound are settings of each device, in the
-app.
+The language, the light or dark look, the sound and the kinds that are in sight are
+settings of each device, in the app.
 
 ## Port and volume
 

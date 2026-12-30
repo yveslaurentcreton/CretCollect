@@ -1,35 +1,28 @@
 /* The top stays in sight: the kinds as large words, and below them what can be done. */
-.top { position: sticky; z-index: 4; top: 0; padding-top: var(--safe-top); background: var(--ground); view-transition-name: top; }
-.headline { display: flex; align-items: center; padding-top: 7px; }
-.headline .words { flex: 1; -webkit-mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
-.headline .symbol { margin-right: 6px; color: var(--quiet); }
-.tools { display: flex; align-items: center; gap: 18px; min-height: 40px; padding: 0 var(--side); }
-.tools button { min-height: 40px; white-space: pre; }
-.views { display: flex; flex: 1; gap: 14px; }
-.views button { color: var(--quiet); }
-.views [aria-pressed='true'] { color: var(--ink); }
-/* A tile as the fields, that lights up while someone types. */
-.search { --lit: var(--ink); --on-lit: var(--ground); position: relative; display: flex; flex: 1; align-items: center; margin-inline: calc(var(--side) * -1); background: var(--sunken); }
-.search input { min-height: 44px; padding: 0 52px 1px var(--side); font-size: 18px; }
-.search .symbol { position: absolute; right: 5px; }
-.search:focus-within { --quiet: color-mix(in srgb, var(--on-lit) 72%, var(--lit)); background: var(--lit); color: var(--on-lit); }
-.arrange { display: flex; align-items: center; gap: 18px; min-height: 40px; padding: 0 var(--side); color: var(--quiet); font-size: 15px; }
-.arrange button { min-height: 40px; }
-.arrange > :first-child { margin-right: auto; }
+.top { position: sticky; z-index: 4; top: var(--strip, 0px); padding-top: calc(var(--safe-top) + 8px); background: var(--ground); view-transition-name: top; }
+.top .words { height: 42px; -webkit-mask: linear-gradient(90deg, #000 90%, transparent); mask: linear-gradient(90deg, #000 90%, transparent); }
+.tools { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 var(--side) 4px; }
+.tools .choices button { height: 32px; padding: 0 12px; }
+.tools > .choices { margin-right: auto; }
+.search { min-height: 38px; height: 38px; color: var(--quiet); font-weight: 400; cursor: text; }
+.search input { color: var(--ink); }
+.search button { flex: none; width: 34px; height: 38px; margin-right: -9px; }
+.arrange { display: flex; align-items: center; gap: 16px; height: 42px; padding: 0 var(--side) 3px; }
+.arrange > .pick { margin-right: auto; }
 
-/* Choosing several: over the links, with how many there are and what can be done with them. */
-.choose { position: fixed; z-index: 11; inset: auto 0 0; display: grid; grid-template-columns: auto 1fr auto auto; align-items: stretch; gap: 0 4px; height: calc(var(--choose) + var(--safe-bottom)); padding-left: 5px; background: var(--ground); font-weight: 500; }
-.choose > * { min-height: 0; padding-bottom: var(--safe-bottom); }
-.choose .symbol { height: auto; }
-.choose p { align-self: center; }
-.choose button:not(.symbol, .main) { padding-inline: 14px; }
-.choose .main { min-width: 38vw; }
-/* A box on everything that can be chosen, and a mark in it for what is. */
-.tick { position: absolute; z-index: 2; right: 6px; bottom: 6px; display: grid; place-items: center; width: min(26px, 36%); aspect-ratio: 1; background: rgb(0 0 0 / 0.28); box-shadow: inset 0 0 0 2px #fff, 0 0 5px rgb(0 0 0 / 0.45); }
-.tick .icon { width: 70%; height: 70%; stroke-width: 2.6; }
-[aria-checked='true'] > .tick { background: var(--ink); box-shadow: none; color: var(--ground); }
+/* Choosing several: in the place of the bar, with how many there are and what can be done with them. */
+.choose { position: fixed; z-index: 11; inset: auto 0 0; display: flex; align-items: center; gap: 4px; padding: 12px var(--side) calc(var(--safe-bottom) + 12px); border-radius: var(--over) var(--over) 0 0; background: var(--float); box-shadow: 0 -1px 0 var(--line), 0 -14px 30px -14px rgb(20 18 8 / 0.24); }
+.choose p { flex: 1; font-weight: 600; white-space: nowrap; }
+.choose .plain { height: 44px; padding: 0 12px; font-size: 16px; }
+.choose .stop { width: 44px; margin-left: -12px; padding: 0; }
+:root:has(.choose) .bar { visibility: hidden; }
+
+/* A box on everything that can be chosen, and gold with a mark in it for what is. */
+.tick { position: absolute; z-index: 2; top: 7px; left: 7px; display: grid; place-items: center; width: min(26px, 40%); aspect-ratio: 1; border-radius: var(--inside); background: rgb(255 255 255 / 0.84); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.26); }
+.tick .icon { width: 72%; height: 72%; }
+:is([aria-checked='true'], [aria-pressed='true']) > .tick { background: var(--accent-fill); color: var(--accent-ink); }
 .copy, .line a, .spine a { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.copy[aria-checked='true']::before { content: ''; position: absolute; z-index: 1; inset: 0; box-shadow: inset 0 0 0 5px var(--ink); }
+.copy[aria-checked='true']::before { content: ''; position: absolute; z-index: 1; inset: 0; box-shadow: inset 0 0 0 4px var(--accent-fill); }
 
 /* What is scrolled to stays clear of the top and of the bar. */
 .covers li, .line, .spine { scroll-margin: calc(var(--top) + 40px) 0 calc(var(--end) + 12px); }
@@ -41,39 +34,42 @@
 .covers .cover { width: 100%; }
 .covers .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (hover: hover) {
-  .covers .copy:is(:hover, :focus-visible) .name { inset: auto 0 0; display: grid; width: auto; height: auto; padding: 8px 9px 9px; background: var(--ground); clip-path: none; font-stretch: 86%; line-height: 1.15; }
+  .covers .copy:is(:hover, :focus-visible) .name { inset: auto 0 0; display: grid; width: auto; height: auto; padding: 8px 10px 9px; background: var(--float); clip-path: none; font-size: 15px; line-height: 1.25; }
   .covers .name strong { font-weight: 600; }
-  .covers .name small { color: var(--quiet); }
+  .covers .name small { color: var(--quiet); font-size: 13px; }
 }
 
-/* A table as in a book: a heavy line below the names, and light ones between the lines. */
-.table-top { position: sticky; z-index: 3; top: var(--top); border-bottom: 3px solid var(--ink); background: var(--ground); }
-.table-top button { gap: 3px; min-height: 34px; color: var(--quiet); font-size: 13px; white-space: nowrap; }
-.table-top .icon { width: 12px; height: 12px; stroke-width: 2.6; }
-.table-top [aria-sort$='cending'] button { color: var(--ink); }
+/* A table: the names stay in sight, with a hair line between the lines. */
+.table { background: var(--surface); box-shadow: 0 -1px 0 var(--line), 0 1px 0 var(--line); }
+.table-top { position: sticky; z-index: 3; top: var(--top); background: light-dark(#ffffff, #1a1c1f); box-shadow: inset 0 -1px var(--line); }
+.table-top button { gap: 3px; height: 34px; color: var(--quiet); font-size: 13px; }
+.table-top .icon { width: 13px; height: 13px; }
+.table-top [aria-sort$='cending'] button { color: var(--ink); font-weight: 600; }
 .cells { display: grid; grid-template-columns: var(--cells); align-items: center; gap: 0 var(--between); padding-right: var(--side); }
 .measure { margin-right: var(--side); }
-.line { position: relative; min-height: 47px; box-shadow: inset 0 -1px var(--line); font-size: 13.5px; line-height: 1.15; content-visibility: auto; contain-intrinsic-size: auto 47px; }
+.line { position: relative; min-height: 48px; box-shadow: inset 0 -1px var(--line); font-size: 13px; line-height: 1.2; content-visibility: auto; contain-intrinsic-size: auto 48px; }
 .line .cover { width: 36px; }
 .line [role='cell'] { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.line a { font-size: 16px; font-weight: 600; font-stretch: 84%; letter-spacing: -0.012em; text-decoration: none; }
+.line [data-column] { color: var(--quiet); }
+.line a { font-size: 16px; font-weight: 600; text-decoration: none; }
 /* All of the line leads to the item. */
 .line a::before { content: ''; position: absolute; z-index: 1; inset: 0; }
 .line a:focus-visible { outline: 0; }
-.line:has(a:focus-visible) { outline: 2px solid currentColor; outline-offset: -2px; }
-.line:has([aria-checked='true']) { background: var(--sunken); }
-.line .tick { top: calc(50% - 11px); right: auto; bottom: auto; left: 7px; width: 22px; }
-.line .icon { display: inline; width: 11px; height: 11px; margin-left: 2px; fill: currentColor; }
+.line:has(a:focus-visible) { outline: 2px solid var(--accent-edge); outline-offset: -2px; }
+.line:has([aria-checked='true']) { background: color-mix(in srgb, var(--accent-fill) 13%, transparent); }
+.line .tick { top: calc(50% - 11px); left: 7px; width: 22px; }
+.line [data-column] .icon { display: inline; width: 11px; height: 11px; margin-left: 2px; fill: currentColor; }
 .line [data-column='releaseDate'], .line [data-column='price'], .line [data-column='rating'], .line [data-column='added'] { font-variant-numeric: tabular-nums; }
 .line .cap { display: inline-block; min-width: 33px; padding: 3px 5px 2px; background: var(--cap); box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.32); color: var(--cap-ink); font: 700 12px / 1 'Sofia Sans Extra Condensed', 'Instrument Sans Variable', sans-serif; text-align: center; }
 
 /* Spine beside spine on a board. When a box comes forward, the others move up for it. */
-.shelf { display: flex; flex-direction: column; min-height: calc(100dvh - var(--top) - 41px - var(--end)); padding: 0 var(--side); }
+.shelf { display: flex; flex-direction: column; min-height: calc(100dvh - var(--top) - 42px - var(--end)); padding: 0 var(--side); }
 .board { position: relative; display: flex; align-items: flex-end; gap: 22px; margin: 0 calc(var(--side) * -1) 8px; padding: 10px var(--side) 0; content-visibility: auto; contain-intrinsic-size: auto 208px; }
 .board::after { content: ''; position: absolute; inset: auto 0 31px; height: 3px; background: var(--ink); }
 .board section { position: relative; flex: 0 1 auto; min-width: var(--name); padding-bottom: 34px; }
 .board ul { display: flex; align-items: flex-end; gap: 2px; }
-.board h2 { position: absolute; bottom: 0; left: 0; width: 100%; height: 31px; padding-top: 7px; font-size: 14px; font-stretch: 86%; line-height: 1.2; letter-spacing: 0; white-space: nowrap; }
+.board h2 { position: absolute; bottom: 0; left: 0; width: 100%; height: 31px; padding-top: 6px; font: 600 15px/1.3 'Instrument Sans Variable', system-ui, sans-serif; font-stretch: var(--usual); letter-spacing: 0; white-space: nowrap; }
+.board sup { color: var(--quiet); }
 /* The name of the box that came forward has the whole board. */
 .board:has(.pulled) section { min-width: 0; }
 .board:has(.pulled) h2 { visibility: hidden; }
@@ -81,7 +77,7 @@
 .board section:has(.pulled) h2 { left: var(--side); width: calc(100% - var(--side) * 2); overflow: hidden; text-overflow: ellipsis; visibility: visible; }
 .spine { position: relative; width: var(--width); min-width: 12px; height: var(--height); }
 .spine a { position: absolute; inset: 0; touch-action: manipulation; }
-.side { position: absolute; inset: 0 auto 0 0; display: flex; flex-direction: column; align-items: center; width: var(--width); max-width: 100%; overflow: hidden; background: var(--spine, var(--sunken)); color: var(--spine-ink, var(--ink)); font: 700 var(--letter) / 1 'Sofia Sans Extra Condensed', 'Instrument Sans Variable', sans-serif; font-stretch: 75%; transform-origin: 0 50%; }
+.side { position: absolute; inset: 0 auto 0 0; display: flex; flex-direction: column; align-items: center; width: var(--width); max-width: 100%; overflow: hidden; background: var(--spine, var(--sunken)); color: var(--spine-ink, var(--ink)); font: 700 var(--letter) / 1 'Sofia Sans Extra Condensed', 'Instrument Sans Variable', sans-serif; font-stretch: 75%; word-spacing: 0; transform-origin: 0 50%; }
 /* A black cap needs an end on a black wall, and a white one on a white wall. */
 .side::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.32); }
 .side i { flex: none; align-self: stretch; padding: 5px 0 4px; background: var(--cap); color: var(--cap-ink); font-size: 11px; font-style: normal; text-align: center; white-space: nowrap; }
@@ -89,7 +85,7 @@
 .front { position: absolute; inset: 0 0 0 7px; overflow: hidden; transform: scaleX(0); transform-origin: 0 50%; }
 .front .cover { width: 100%; height: 100%; }
 .front img { object-fit: fill; }
-.spine .tick { bottom: 4px; left: calc(50% - 10px); width: 20px; }
+.spine .tick { top: auto; bottom: 4px; left: calc(50% - 10px); width: 20px; border-radius: 6px; }
 .spine:has([aria-checked='true']) .side { translate: 0 -8px; }
 .pulled { z-index: 1; flex: none; width: calc(var(--front) + 7px); margin-inline: 6px; }
 .pulled .side { max-width: none; filter: brightness(0.72); transform: scaleX(0.3); }
@@ -99,11 +95,11 @@
 /* Room for more, down to the end of the screen. */
 .empty-boards { flex: 1; margin-inline: calc(var(--side) * -1); background: repeating-linear-gradient(transparent 0 163px, var(--line) 0 166px, transparent 0 207px); }
 
-.nothing { padding: 60px var(--side); color: var(--quiet); }
+.nothing { padding: 60px var(--side); color: var(--quiet); text-align: center; }
 
 /* A wall that waits */
-.empty { position: relative; isolation: isolate; display: grid; align-content: end; justify-items: start; gap: 12px; min-height: calc(100dvh - var(--bar) - var(--safe-bottom)); padding: calc(var(--safe-top) + 40px) var(--side) 28px; }
+.empty { position: relative; isolation: isolate; display: grid; align-content: end; justify-items: start; gap: 10px; min-height: calc(100dvh - var(--bar) - var(--hill) - 18px); padding: calc(var(--safe-top) + 40px) var(--side) 20px; }
 .empty p { max-width: 36ch; color: var(--quiet); }
-.empty .main { margin-top: 14px; }
+.empty .main { margin-top: 12px; }
 .empty-wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; position: absolute; z-index: -1; inset: 0 0 auto; -webkit-mask: linear-gradient(#000, transparent 96%); mask: linear-gradient(#000, transparent 96%); }
 .empty-wall i { aspect-ratio: 0.78; background: var(--sunken); }

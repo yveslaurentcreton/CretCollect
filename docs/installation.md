@@ -33,13 +33,13 @@ queue until there is one.
 
 ## Scan the first box
 
-1. Open CretCollect at <http://localhost:8080> and press **Scan**.
-2. Hold a barcode in front of the camera of your computer, or press **Type** and enter
-   it.
-3. Open the **Queue**. After about twenty seconds the title, the cover and the details
-   are there. Press the check mark to add it to your collection.
+1. Open CretCollect at <http://localhost:8080> and press **Add**.
+2. Enter a barcode and press **Look up**, or press **Scan with the camera** and hold one in
+   front of it.
+3. After about twenty seconds the title, the cover and the details are there. Press the
+   plus beside it to add it to your collection.
 
-Next: [put it on your phone](phone.md), or read more about [scanning](scanning.md).
+Next: [put it on your phone](phone.md), or read more about [adding](scanning.md).
 
 ## You have a CretProduct already
 

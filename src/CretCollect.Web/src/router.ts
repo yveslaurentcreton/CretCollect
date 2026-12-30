@@ -3,7 +3,12 @@ import { flushSync } from 'react-dom';
 
 // Which screen is open stands in the address, so the back button of the phone works as everywhere.
 
-let path = window.location.pathname;
+// Scanning and the queue had an address of their own before they became one screen.
+let path = window.location.pathname.replace(/^\/(scan|queue)(?=\/|$)/, '/add');
+if (path !== window.location.pathname) {
+  window.history.replaceState(window.history.state, '', path);
+}
+
 const listeners = new Set<() => void>();
 const scrolls = new Map<string, number>();
 
@@ -33,6 +38,9 @@ export const partOf = (address: string, index: number): string | undefined => ad
 export const wantsCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const canMove = () => 'startViewTransition' in document && !wantsCalm() && document.visibilityState === 'visible';
 
+// What holds one item or several in the collection. A browser leaves out the inside of those that are out of sight.
+const holders = '.covers li, .line, .board';
+
 // Draws the next screen, and lets the browser move between the two. What has the same view-transition-name in both,
 // such as a cover, moves along.
 function change(draw: () => void): void {
@@ -41,18 +49,23 @@ function change(draw: () => void): void {
     return;
   }
 
-  const transition = document.startViewTransition(draw);
+  let holder: HTMLElement | null | undefined;
+  const transition = document.startViewTransition(() => {
+    draw();
+
+    // The place in the collection that a cover goes back to was not judged to be in sight yet, and would be left out.
+    holder = document.querySelector('[style*="view-transition-name: cover"]')?.closest<HTMLElement>(holders);
+    holder?.style.setProperty('content-visibility', 'visible');
+  });
 
   // The movement is left out when the window changes meanwhile, as when the bar of a phone's browser slides away. The
   // next screen is there all the same.
   transition.ready.catch(() => undefined);
+  transition.finished.finally(() => holder?.style.removeProperty('content-visibility')).catch(() => undefined);
 }
 
 // More than these at once would make a phone stutter.
 const mostMoving = 36;
-
-// What holds one item or several in the collection. A browser leaves out the inside of those that are out of sight.
-const holders = '.covers li, .line, .board';
 
 let named: { element: HTMLElement; holder: HTMLElement }[] = [];
 let lastArranged: ViewTransition | undefined;

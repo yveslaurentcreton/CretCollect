@@ -15,6 +15,12 @@ export interface Preferences {
   // How small the covers are, from 0 to 3.
   density: number;
   hasSound: boolean;
+  // Kinds of things that this device leaves out.
+  hiddenKinds: Kind[];
+  // Whether the kinds stand at the top of the collection. With one of them they never do.
+  hasKinds: boolean;
+  // Whether a larger screen opens its camera by itself. A phone always does.
+  hasCamera: boolean;
   scanKind: Kind | null;
   // What holds for everything that is scanned now.
   scanCopy: FieldValues;
@@ -22,7 +28,7 @@ export interface Preferences {
 }
 
 const key = 'preferences';
-const standard: Preferences = { language: null, theme: null, view: 'covers', sort: 'added', isReversed: false, shelfOrder: 'format', density: 1, hasSound: true, scanKind: null, scanCopy: {}, cameraId: null };
+const standard: Preferences = { language: null, theme: null, view: 'covers', sort: 'added', isReversed: false, shelfOrder: 'format', density: 1, hasSound: true, hiddenKinds: [], hasKinds: true, hasCamera: false, scanKind: null, scanCopy: {}, cameraId: null };
 
 function load(): Preferences {
   try {

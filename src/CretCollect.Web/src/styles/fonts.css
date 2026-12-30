@@ -1,7 +1,20 @@
-/* One letter for everything, which can be made wider and narrower, and a very narrow one for the spines on the shelf. They
-   come from this server like the rest of the app, and their licences stand in public/fonts. */
+/* One letter for everything, a rounded one for titles, and a very narrow one for the spines on the shelf. They come from
+   this server like the rest of the app, and their licences stand in public/fonts. */
 @import '@fontsource-variable/instrument-sans/standard.css';
 
+@font-face {
+  font-family: 'Quicksand';
+  src: url('@fontsource/quicksand/files/quicksand-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Quicksand';
+  src: url('@fontsource/quicksand/files/quicksand-latin-ext-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1EFF;
+}
 @font-face {
   font-family: 'Sofia Sans Extra Condensed';
   src: url('@fontsource/sofia-sans-extra-condensed/files/sofia-sans-extra-condensed-latin-700-normal.woff2') format('woff2');

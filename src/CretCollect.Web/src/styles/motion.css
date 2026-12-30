@@ -2,28 +2,37 @@
 @keyframes appear { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes leave { to { opacity: 0; } }
-@keyframes sink { to { transform: translateY(100%); } }
-@keyframes come-up { from { transform: translateY(100%); } }
+@keyframes sink { to { transform: translateY(calc(100% + 34px)); } }
+@keyframes come-up { from { transform: translateY(calc(100% + 34px)); } }
 @keyframes breathe { 50% { opacity: 0.45; } }
-@keyframes sweep { 50% { transform: translateY(-54px); } }
+@keyframes sweep { 50% { transform: translateY(-38px); } }
 @keyframes hit { from { background: var(--hit); box-shadow: 0 0 60px 26px color-mix(in srgb, var(--hit) 55%, transparent); } }
+@keyframes draw { from { stroke-dasharray: 0 40; } }
+@keyframes tap { from { transform: scale(0.7); } }
+@keyframes open { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
 
 .busy { animation: breathe 1.5s ease-in-out infinite; }
-.toast { animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.toast { animation: rise 0.26s var(--spring); }
+.toast .progress path + path { animation: draw 0.7s 0.12s cubic-bezier(0.65, 0, 0.35, 1) backwards; }
 .laser { animation: sweep 2.4s ease-in-out infinite, hit 0.6s ease-out; }
-.scans .last { animation: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.item .about { animation: appear 0.28s; }
-.field, .search { transition: background-color 0.14s, color 0.14s; }
+.offer { animation: open 0.18s var(--spring); }
+.row { animation: appear 0.3s; }
+.choose { animation: rise 0.26s var(--spring); }
+:is([aria-checked='true'], [aria-pressed='true']) > .tick { animation: tap 0.3s cubic-bezier(0.3, 1.7, 0.5, 1); }
+/* The mark behind what is chosen glides there. Where it stands first is not a place to come from. */
+[data-glides]::before { transition: translate 0.32s var(--spring), width 0.32s var(--spring), height 0.32s var(--spring), opacity 0.2s; }
 
 /* From one cover to the next, the paper takes over its colour. */
-:root[data-paper='next'] body, :root[data-paper='next'] :is(.nav, .bar) { transition: background-color 0.32s; }
+:root[data-turning] body, :root[data-turning] .head { transition: background-color 0.32s; }
 
-.sheet { opacity: 1; transform: none; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, overlay 0.26s allow-discrete, display 0.26s allow-discrete; }
+.sheet { opacity: 1; transform: none; transition: transform 0.28s var(--spring), opacity 0.2s, overlay 0.28s allow-discrete, display 0.28s allow-discrete; }
 .sheet:not([open]) { transform: translateY(60px); opacity: 0; }
+.sheet.near:not([open]) { transform: translateY(-6px); }
 .sheet::backdrop { transition: opacity 0.2s; }
 .sheet:not([open])::backdrop { opacity: 0; }
 @starting-style {
   .sheet[open] { transform: translateY(60px); opacity: 0; }
+  .sheet.near[open] { transform: translateY(-6px); }
   .sheet[open]::backdrop { opacity: 0; }
 }
 
@@ -36,10 +45,18 @@
 ::view-transition-old(cover), ::view-transition-new(cover) { object-fit: cover; }
 ::view-transition-old(root) { animation: leave 0.24s ease-out both; }
 ::view-transition-new(root) { animation: appear 0.24s ease-out both; }
-::view-transition-group(top), ::view-transition-group(bar) { animation: none; z-index: 1; }
+::view-transition-group(top), ::view-transition-group(bar), ::view-transition-group(gear) { animation: none; z-index: 1; }
+/* What is on one of the two screens only comes and goes with the rest of it. */
+::view-transition-old(top):only-child, ::view-transition-old(bar):only-child, ::view-transition-old(gear):only-child { animation: leave 0.2s ease-out both; }
+::view-transition-new(top):only-child, ::view-transition-new(bar):only-child, ::view-transition-new(gear):only-child { animation: appear 0.24s ease-out both; }
+/* The hill of the bar stands above its own box. */
+::view-transition-old(bar), ::view-transition-new(bar) { overflow: visible; }
+/* The bar is the same one on both screens, so only the new one shows: the mark in it glides on. */
+::view-transition-old(bar):not(:only-child), ::view-transition-old(gear):not(:only-child) { display: none; }
+::view-transition-new(bar):not(:only-child), ::view-transition-new(gear):not(:only-child) { animation: none; }
 @media (max-width: 859px) {
   ::view-transition-old(bar):only-child { animation: sink 0.2s ease-in both; }
-  ::view-transition-new(bar):only-child { animation: come-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  ::view-transition-new(bar):only-child { animation: come-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 
 @media (prefers-reduced-motion: reduce) {

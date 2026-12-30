@@ -1,21 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { useIsWide } from '../screen';
 import { Icon } from './Icon';
+import { Options, type OptionLine } from './Options';
 import { Sheet } from './Sheet';
 
 interface PickProps<T extends string> {
   // What is chosen, such as "Sort by".
   label: string;
-  options: { value: T; name: string }[];
+  options: OptionLine<T>[];
   value: T;
   onChange: (value: T) => void;
-  // Stands after the chosen one.
-  children?: ReactNode;
+  // Stands after the chosen one, instead of what says that it opens.
+  mark?: ReactNode;
 }
 
-// One choice out of several that would take too much room. A browser draws a list of its own for this, on every phone
-// another one and none like this app.
-export function Pick<T extends string>({ label, options, value, onChange, children }: PickProps<T>) {
+// One choice out of several that would take too much room. It opens where it stands, and from the end of a phone.
+export function Pick<T extends string>({ label, options, value, onChange, mark }: PickProps<T>) {
   const [place, setPlace] = useState<{ x: number; y: number } | null>(null);
   const isWide = useIsWide();
   const chosen = options.find((option) => option.value === value);
@@ -31,27 +31,22 @@ export function Pick<T extends string>({ label, options, value, onChange, childr
           setPlace({ x: left, y: bottom });
         }}
       >
+        {chosen?.icon}
         {chosen?.name}
-        {children ?? <Icon name="down" />}
+        {mark ?? <Icon name="down" isSmall />}
       </button>
       {place && (
         <Sheet title={label} onClose={() => setPlace(null)} {...(isWide && { place })}>
-          <div className="options">
-            {options.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={option.value === value}
-                onClick={(event) => {
-                  event.currentTarget.closest('dialog')?.close();
-                  onChange(option.value);
-                }}
-              >
-                {option.name}
-                {option.value === value && children}
-              </button>
-            ))}
-          </div>
+          <Options
+            label={label}
+            options={options}
+            value={value}
+            mark={mark}
+            onPick={(next, button) => {
+              button.closest('dialog')?.close();
+              onChange(next);
+            }}
+          />
         </Sheet>
       )}
     </>

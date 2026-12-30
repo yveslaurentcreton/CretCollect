@@ -15,12 +15,12 @@ code as it stands.
 
 ## Use it
 
-- [Scanning](scanning.md): with the camera, a hand scanner or the keyboard, a whole
+- [Adding](scanning.md): with the camera, a hand scanner or the keyboard, a whole
   shelf at once.
 - [The queue](queue.md): what is ready, what needs your choice, and what to do when
   nothing is found.
-- [Your collection](collection.md): searching, filtering, changing, and taking your
-  data along.
+- [Your collection](collection.md): searching, filtering, changing, showing only the
+  kinds that you have, and taking your data along.
 - [Fields](fields.md): everything that an item can hold.
 
 ## Keep it running
