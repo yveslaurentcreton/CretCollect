@@ -26,10 +26,16 @@ internal sealed class Changes(IOptions<JsonOptions> json, IHostApplicationLifeti
     // Another value after every change of an item.
     public string CollectionVersion => $"{_start}-{Interlocked.Read(ref _changes)}";
 
-    public void ItemChanged(Item item)
+    // All of them in one message, because a screen draws the collection anew for each message.
+    public void ItemsChanged(IReadOnlyCollection<Item> items)
     {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
         Interlocked.Increment(ref _changes);
-        Send("item", new { item = item.ToResponse(), version = CollectionVersion });
+        Send("items", new { items = items.Select(item => item.ToResponse()), version = CollectionVersion });
     }
 
     public void ItemRemoved(ItemId id)

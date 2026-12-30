@@ -8,7 +8,8 @@ the ones before it are looked up. **Settings** switches the tone off.
   there when a pile holds only one of them, and they are looked up faster. An ISBN is
   always looked up as a book.
 - **Same for all.** What you fill in here goes along with everything that you scan next,
-  such as the place, or that everything is complete.
+  such as the place, or that everything is complete. Afterwards you can still
+  [change several at once](collection.md#changing-several-at-once).
 - **Light** and **Other camera** appear when your phone has them.
 
 The camera reads EAN and UPC codes. What it sees stays on your device.

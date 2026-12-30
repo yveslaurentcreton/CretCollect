@@ -2,6 +2,8 @@ import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type Reac
 import { flushSync } from 'react-dom';
 import type { Item, Kind } from '../api';
 import { browse, isDescending, optionsOf, prepareSearch, sortItems, type Filters, type Sort } from '../collection/browse';
+import { ChooseBar } from '../collection/ChooseBar';
+import { beginChoosing } from '../collection/chosen';
 import { readColumn } from '../collection/columns';
 import { Covers } from '../collection/Covers';
 import { setOrder } from '../collection/order';
@@ -15,7 +17,7 @@ import { Link } from '../parts/Link';
 import { Pick } from '../parts/Pick';
 import { Sheet } from '../parts/Sheet';
 import { prefer, usePreferences } from '../preferences';
-import { rearrange } from '../router';
+import { choosing, rearrange, useIsAt } from '../router';
 import { useIsWide } from '../screen';
 import { groupsOf, type ShelfOrder } from '../shelf/arrange';
 import { formatOf } from '../shelf/boxes';
@@ -39,6 +41,7 @@ export const CollectionScreen = memo(function CollectionScreen() {
   const view = views.find((name) => name === preferred) ?? 'covers';
   const items = useStore((state) => state.items);
   const isLoaded = useStore((state) => state.isLoaded);
+  const isChoosing = useIsAt(choosing);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<Kind | null>(null);
   const [filters, setFilters] = useState<Filters>({});
@@ -104,6 +107,11 @@ export const CollectionScreen = memo(function CollectionScreen() {
             <Icon name={isDescending(sort, isReversed) ? 'descending' : 'ascending'} />
           </Pick>
         )}
+        {!isChoosing && (
+          <button type="button" onClick={() => beginChoosing()}>
+            {t.choose}
+          </button>
+        )}
         {view === 'covers' && (
           <button type="button" onClick={() => rearrange(() => prefer({ density: (density + 1) % columnsOnPhone.length }))}>
             {t.beside(columns)}
@@ -119,6 +127,7 @@ export const CollectionScreen = memo(function CollectionScreen() {
       ) : (
         <Covers items={found} columns={columns} frame={frameOf(kind)} />
       )}
+      {isChoosing && <ChooseBar found={found} />}
       {isFiltering && <FilterSheet items={kind === null ? matching : matching.filter((item) => item.kind === kind)} kind={kind} filters={filters} count={found.length} onChange={setFilters} onClose={() => setIsFiltering(false)} />}
     </>
   );

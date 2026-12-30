@@ -1,9 +1,10 @@
-import { api, ApiError, type Code, type Entry, type FieldValue, type Item, type ItemInput, type Kind, type Picture } from './api';
+import { api, ApiError, type Code, type Entry, type FieldValue, type Item, type ItemInput, type Kind, type OneOfSeveral, type Picture } from './api';
 import { readBarcode, isBook } from './barcode';
 import { createId } from './id';
 import { preferences } from './preferences';
 import { navigate } from './router';
-import { dropItem, getState, putEntry, putItem } from './store/store';
+import { changeEach, keepEach, type ChangesOfAll } from './several';
+import { dropItem, getState, putEntry, putItem, putItems } from './store/store';
 import { enter, keepCollection } from './store/sync';
 import { languageOf, textsIn } from './texts';
 import { hideToast, showToast } from './toasts';
@@ -40,6 +41,40 @@ export async function changeItem(item: Item, change: ItemInput, picture: Picture
     return changed;
   } catch (error) {
     putItem(item);
+    return toldOrFields(error);
+  }
+}
+
+// The same change for several items, with a way back. Null when it is done.
+export async function changeItems(items: readonly Item[], changes: ChangesOfAll): Promise<ApiError | null> {
+  const before = keepEach(items, changes);
+  const problem = await sendEach(items, changeEach(items, changes));
+  if (problem === null) {
+    showToast({
+      text: texts().changedMany(items.length),
+      action: {
+        name: texts().undo,
+        run: () => {
+          hideToast();
+          void sendEach(getState().items, before);
+        },
+      },
+    });
+  }
+
+  return problem;
+}
+
+async function sendEach(items: readonly Item[], changes: OneOfSeveral[]): Promise<ApiError | null> {
+  const byId = new Map(changes.map((change) => [change.id, change]));
+  const those = items.filter(({ id }) => byId.has(id));
+  putItems(those.map((item) => preview(item, byId.get(item.id) ?? {}, item.picture)));
+  try {
+    putItems(await api.changeItems(changes));
+    keepCollection();
+    return null;
+  } catch (error) {
+    putItems(those);
     return toldOrFields(error);
   }
 }
@@ -120,7 +155,7 @@ export async function keepReady(entries: Entry[]): Promise<void> {
   entries.forEach((entry) => putEntry(without(entry, 'kept')));
   try {
     const items = await api.keepReady(entries.map(({ id }) => id));
-    items.forEach(putItem);
+    putItems(items);
     keepCollection();
     showToast({ text: texts().keptMany(items.length), action: undoOf(entries.map(({ id }) => id)) });
   } catch (error) {

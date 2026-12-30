@@ -7,7 +7,7 @@ internal static class CollectionServices
         services.AddOptions<CollectionOptions>().BindConfiguration(CollectionOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         services.AddScoped<ItemInputs>();
         services.AddScoped<AddItem>();
-        services.AddScoped<ChangeItem>();
+        services.AddScoped<ChangeItems>();
         services.AddScoped<DeleteItem>();
         return services;
     }

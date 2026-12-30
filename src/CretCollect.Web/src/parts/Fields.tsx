@@ -9,7 +9,7 @@ import { Choices } from './Choices';
 import { FieldInput, findAlone } from './FieldInput';
 
 // What is filled in most stands in sight; the rest opens, or is there when it holds something.
-const first = new Set(['completeness', 'condition', 'location', 'progress', 'rating']);
+export const usualFields: ReadonlySet<string> = new Set(['completeness', 'condition', 'location', 'progress', 'rating']);
 
 interface CopyFieldsProps {
   kind: Kind;
@@ -24,7 +24,7 @@ export function CopyFields({ kind, values, onChange, errors = {}, isComplete = f
   const [isOpen, setIsOpen] = useState(isComplete);
   const t = useTexts();
   const fields = copyOf(kind);
-  const shown = fields.filter(({ key }) => isOpen || first.has(key) || values[key] !== undefined);
+  const shown = fields.filter(({ key }) => isOpen || usualFields.has(key) || values[key] !== undefined);
   const alone = findAlone(shown);
   return (
     <div className="fields">

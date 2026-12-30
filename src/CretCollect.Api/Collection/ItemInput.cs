@@ -5,7 +5,7 @@ using Api.Pictures;
 namespace Api.Collection;
 
 // What a user fills in or changes. What is absent stays as it is; an empty value removes it.
-internal sealed record ItemInput
+internal record ItemInput
 {
     public ItemKind? Kind { get; init; }
 
@@ -18,6 +18,11 @@ internal sealed record ItemInput
     public IReadOnlyDictionary<string, JsonElement> Details { get; init; } = new Dictionary<string, JsonElement>();
 
     public IReadOnlyDictionary<string, JsonElement> Copy { get; init; } = new Dictionary<string, JsonElement>();
+}
+
+internal sealed record OneOfSeveral : ItemInput
+{
+    public required Guid Id { get; init; }
 }
 
 internal abstract record ItemInputOutcome

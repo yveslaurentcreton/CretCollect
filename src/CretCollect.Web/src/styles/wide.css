@@ -9,6 +9,14 @@
   .bar a.main { padding: 0 38px; font-size: 21px; }
   .mark { display: block; align-self: center; width: 32px; height: 32px; margin-right: auto; }
 
+  /* The links stay, and the choice of several stands at the bottom. */
+  :root:has(.choose) { --end: var(--choose); }
+  :root:has(.choose) .bar a { visibility: visible; }
+  :root:has(.choose) .app { padding-bottom: var(--choose); }
+  .choose { grid-template-columns: auto auto 1fr auto; padding-left: calc(var(--side) - 11px); }
+  .choose button:not(.symbol, .main) { justify-self: start; padding-inline: 24px; }
+  .choose .main { min-width: 220px; }
+
   /* What stands at the left of the bar. The links keep their room at the right. */
   .top, .nav { z-index: 11; margin-top: calc(var(--bar) * -1); background: none; pointer-events: none; }
   .top > *, .nav > * { pointer-events: auto; }
@@ -35,7 +43,7 @@
   .board { margin-bottom: 14px; contain-intrinsic-size: auto 236px; }
 
   .offline { position: fixed; inset: auto 0 0; }
-  .toasts, .full > .toasts, .full:has(.form) > .toasts { inset: auto auto 24px var(--side); }
+  .toasts, .full > .toasts, .full:has(.form) > .toasts { inset: auto auto calc(var(--end) + 24px) var(--side); }
   .toast { max-width: 560px; }
 
   .item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; max-width: 1240px; }
@@ -64,8 +72,8 @@
   .scans li:not(.last) .cover { height: auto; aspect-ratio: var(--ratio); }
   .scans > .quiet-text { grid-area: auto; grid-column: 1 / -1; padding-block: 30px; }
 
-  .sheet { width: min(560px, calc(100vw - 40px)); max-height: 84dvh; margin: auto; }
-  .sheet-body { max-height: 84dvh; padding: 20px var(--side) 22px; }
+  .sheet { --above: 20px; width: min(560px, calc(100vw - 40px)); max-height: 84dvh; margin: auto; }
+  .sheet-body { max-height: 84dvh; padding-bottom: 22px; }
   .sheet.near { inset: min(var(--y), 100dvh - 440px) auto auto min(var(--x) - 18px, 100vw - 290px); width: 270px; margin: 0; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -18px rgb(0 0 0 / 0.55); }
   .sheet.near::backdrop { background: none; }
   .near .sheet-body { display: block; padding: 8px 18px 10px; }

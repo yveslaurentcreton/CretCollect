@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, MouseEvent } from 'react';
 import { navigate } from '../router';
 
-interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+export interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   to: string;
   // Just before the next screen is drawn. Whoever answers false stays.
   onLeave?: (event: MouseEvent) => unknown;

@@ -7,7 +7,7 @@ import { Mark } from './parts/Mark';
 import { ToastBar } from './parts/ToastBar';
 import { colorBrowser } from './paper';
 import { preferences, usePreferences } from './preferences';
-import { partOf, usePath } from './router';
+import { choosing, partOf, usePath } from './router';
 import { listenToHandScanner } from './scanner/handScanner';
 import { prepareSound, signalKnown, signalNew } from './scanner/signals';
 import { CollectionScreen } from './screens/CollectionScreen';
@@ -28,7 +28,7 @@ export function App() {
   const path = usePath();
   const { theme } = usePreferences();
   const language = useLanguage();
-  const section = partOf(path, 0) ?? '';
+  const section = path === choosing ? '' : (partOf(path, 0) ?? '');
   const id = partOf(path, 1);
   const isEditing = partOf(path, 2) === 'edit';
 

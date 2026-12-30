@@ -45,7 +45,7 @@ internal sealed class KeepEntries(IQueueRepository queue, IItemRepository items,
 
             var item = Keep(entry, ((ItemInputOutcome.Accepted)outcome).Draft);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-            Tell(entry, item);
+            Tell([entry], [item]);
             return new KeepOutcome.Kept(item);
         }
     }
@@ -55,18 +55,20 @@ internal sealed class KeepEntries(IQueueRepository queue, IItemRepository items,
     {
         using (await _gate.EnterAsync(cancellationToken))
         {
-            var kept = new List<(QueueEntry Entry, Item Item)>();
+            var entries = new List<QueueEntry>();
+            var items = new List<Item>();
             foreach (var id in ids.Distinct())
             {
                 if (await _queue.FindAsync(id, cancellationToken) is { State: QueueState.Ready } entry)
                 {
-                    kept.Add((entry, Keep(entry, DraftOf(entry))));
+                    entries.Add(entry);
+                    items.Add(Keep(entry, DraftOf(entry)));
                 }
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-            kept.ForEach(pair => Tell(pair.Entry, pair.Item));
-            return [.. kept.Select(pair => pair.Item)];
+            Tell(entries, items);
+            return items;
         }
     }
 
@@ -79,10 +81,10 @@ internal sealed class KeepEntries(IQueueRepository queue, IItemRepository items,
         return item;
     }
 
-    private void Tell(QueueEntry entry, Item item)
+    private void Tell(List<QueueEntry> entries, List<Item> items)
     {
-        _changes.ItemChanged(item);
-        _changes.EntryChanged(entry);
+        _changes.ItemsChanged(items);
+        entries.ForEach(_changes.EntryChanged);
     }
 
     // Without a proposal the user fills everything in.

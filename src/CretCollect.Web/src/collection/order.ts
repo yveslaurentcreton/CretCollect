@@ -16,6 +16,8 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+export const orderNow = (): readonly string[] => order;
+
 export interface Neighbours {
   before: Item | undefined;
   after: Item | undefined;
