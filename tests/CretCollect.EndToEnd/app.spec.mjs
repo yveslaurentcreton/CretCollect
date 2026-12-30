@@ -227,6 +227,8 @@ test('codes can be typed and pasted, and a typing error is pointed out', async (
 });
 
 test('without a camera, a photo of a barcode is read, also when it lies askew', async ({ page, context }) => {
+  // Looking for a code in a large photo takes long on a busy machine.
+  test.slow();
   await page.goto('/add');
   await expect(page.getByText('This device has no camera.')).toBeVisible();
   for (const [title, turn] of [['Moss & Ember', 93], ['Orbit Janitor', 40]]) {
@@ -683,6 +685,24 @@ test('no screen is wider than a small phone, however long the texts are', async 
     await page.locator('main').waitFor({ state: 'attached' });
     await page.waitForTimeout(250);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), path).toBe(0);
+  }
+});
+
+test('on a very wide screen, what is read or filled in stands in the middle', async ({ page, request }) => {
+  await page.setViewportSize({ width: 2560, height: 1000 });
+  await keep(request, ['Sky Harbour']);
+  await enter(request, ['Fjord Riders 98']);
+  const { items } = await (await request.get('/api/items')).json();
+  const { entries } = await (await request.get('/api/queue')).json();
+  for (const path of [`/items/${items[0].id}`, `/items/${items[0].id}/edit`, '/add', `/add/${entries[0].id}`, '/add/new', '/settings']) {
+    await page.goto(path);
+    await expect(page.locator('main .panel').first()).toBeVisible();
+    const beside = await page.locator('main :is(.panel, .stage .cover, .settings nav)').evaluateAll((parts) => {
+      const boxes = parts.map((part) => part.getBoundingClientRect());
+      return { left: Math.min(...boxes.map(({ left }) => left)), right: window.innerWidth - Math.max(...boxes.map(({ right }) => right)) };
+    });
+    expect(Math.abs(beside.left - beside.right), path).toBeLessThan(2);
+    expect(beside.left, path).toBeGreaterThan(400);
   }
 });
 

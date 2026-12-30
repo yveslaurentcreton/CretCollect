@@ -52,6 +52,17 @@ export const betweenColumns = (isWide: boolean): number => (isWide ? 20 : 12);
 
 const widthForTitle = (isWide: boolean): number => (isWide ? 280 : 174);
 
+// More than this would part a title from the rest of its line.
+const widestTitle = 560;
+
+// How wide these columns are when the table has this width. What the title does not need is shared between them.
+export function widthsOf(columns: readonly Column[], width: number, isWide: boolean): number[] {
+  const own = columns.map((column) => widthOf(column, isWide));
+  const taken = own.reduce((sum, one) => sum + one + betweenColumns(isWide), 0);
+  const share = Math.max(0, width - taken - widestTitle) / own.length;
+  return own.map((one) => Math.floor(one + share));
+}
+
 const wanted: Column[] = ['format', 'releaseDate', 'location', 'condition', 'rating', 'completeness', 'price', 'maker', 'edition', 'genre', 'added'];
 const byMaker: Column[] = ['maker', 'releaseDate', ...wanted.filter((column) => column !== 'maker' && column !== 'releaseDate')];
 
