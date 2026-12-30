@@ -7,6 +7,7 @@ import { getState } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 import { Choices } from './Choices';
 import { Icon } from './Icon';
+import { PlaceInput } from './PlaceInput';
 
 interface FieldInputProps {
   field: Field;
@@ -47,7 +48,7 @@ export function FieldInput(props: FieldInputProps) {
   const { field, error, isAlone = false, note } = props;
   const language = useLanguage();
   const id = useId();
-  const isGroup = field.form === 'choice' || field.form === 'rating';
+  const isGroup = field.form === 'choice' || field.form === 'rating' || field.form === 'place';
   const name = [field.name[language], note].filter(Boolean).join(' · ');
   return (
     <div className={isShort(field) && !isAlone ? 'field' : 'field long'}>
@@ -78,6 +79,8 @@ function Control(props: ControlProps) {
       );
     case 'rating':
       return <Rating {...props} />;
+    case 'place':
+      return <PlaceInput label={field.name[language]} value={typeof value === 'string' ? value : null} onChange={onChange} />;
     case 'list':
       return <ListInput {...props} />;
     case 'date':

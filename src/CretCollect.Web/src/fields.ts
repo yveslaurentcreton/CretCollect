@@ -6,7 +6,7 @@ import { isOrdinary } from './editions';
 
 export type Language = 'en' | 'nl';
 export type Names = Readonly<Record<Language, string>>;
-export type FieldForm = 'text' | 'longText' | 'list' | 'number' | 'date' | 'price' | 'choice' | 'rating';
+export type FieldForm = 'text' | 'longText' | 'list' | 'number' | 'date' | 'price' | 'choice' | 'rating' | 'place';
 
 export interface FieldChoice {
   key: string;

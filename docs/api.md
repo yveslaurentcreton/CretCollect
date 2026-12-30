@@ -47,6 +47,9 @@ the spine of the box begins.
 | `PATCH /api/items/{id}` | Changes only what you send. An empty value removes a field |
 | `PATCH /api/items` | The same for several: `{ "items": [{ "id": "…", "copy": { "location": "Attic" } }] }`. All of them change, or none when a value does not fit |
 | `DELETE /api/items/{id}` | Deletes it |
+| `GET /api/places` | The [places](collection.md#your-places) to choose from. An item may have another one: its `location` is a text |
+| `POST /api/places` | Adds one: `{ "name": "Attic" }` |
+| `POST /api/places/replace` | Gives one another name, for all its items: `{ "name": "Attic", "by": "Loft" }`. With the name of another place they become one, and without `by` it goes away |
 | `POST /api/pictures` | Stores the JPEG, PNG or WebP in the body and answers its `id`, for the `pictureId` of an item |
 | `GET /api/export/collection.csv`, `.json` | The collection as a file |
 
@@ -72,7 +75,7 @@ nothing, so you can safely repeat a call that failed.
 
 `GET /api/events` stays open and sends every change as it happens, as
 [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events):
-`items`, `itemRemoved`, `entry` and `pause`.
+`items`, `itemRemoved`, `places`, `entry` and `pause`.
 
 New fields and new values of a list may appear in a later version; ignore what you do not
 know.

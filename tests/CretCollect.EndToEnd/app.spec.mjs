@@ -24,6 +24,7 @@ const test = base.extend({
     page.on('request', (sent) => !sent.url().startsWith(baseURL) && !/^(blob|data):/.test(sent.url()) && problems.push(`Asked ${sent.url()}`));
     await standIn({ mode: 'normal', delay: 300 });
     await clear(request);
+    await clearPlaces(request);
     if (browserName === 'webkit') {
       await drawCamera(page);
     }
@@ -39,6 +40,11 @@ async function clear(request) {
   await Promise.all([...items.map(({ id }) => request.delete(`/api/items/${id}`)), ...entries.map(({ id }) => request.delete(`/api/queue/${id}`))]);
 }
 
+async function clearPlaces(request) {
+  const places = await (await request.get('/api/places')).json();
+  await Promise.all(places.map((name) => request.post('/api/places/replace', { data: { name } })));
+}
+
 const enter = (request, titles, copy = {}) =>
   request.post('/api/queue', { data: { codes: titles.map((title) => ({ id: randomUUID(), text: find(title)?.barcode ?? title, kind: find(title)?.type === 'general' ? null : (find(title)?.type ?? null), copy })) } });
 
@@ -50,6 +56,14 @@ async function keep(request, titles, copy) {
 }
 
 const row = (page, title) => page.locator('.row', { hasText: title });
+
+// A place that is not in the list yet.
+async function writePlace(screen, name) {
+  await screen.getByRole('group', { name: 'Place' }).getByRole('button', { name: 'New place' }).click();
+  await screen.getByRole('textbox', { name: 'New place' }).fill(name);
+  await screen.getByRole('textbox', { name: 'New place' }).press('Enter');
+  await expect(screen.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
+}
 
 async function sortBy(page, name) {
   await page.getByRole('button', { name: /^Sort by/ }).click();
@@ -169,7 +183,7 @@ test('without a camera, a photo of a barcode is read, also when it lies askew', 
 test('what is the same for all goes along with everything that is scanned', async ({ page, request }) => {
   await page.goto('/scan');
   await page.getByRole('button', { name: 'Same for all' }).click();
-  await page.getByLabel('Location').fill('Attic');
+  await writePlace(page, 'Attic');
   await page.getByRole('button', { name: 'Done' }).click();
 
   // The boxes that were scanned before that come by again.
@@ -354,8 +368,8 @@ test('several items get the same place at once, each keeps what is its own, and 
   await page.getByRole('button', { name: 'Change' }).click();
 
   const sheet = page.getByRole('dialog', { name: 'Change 2 items' });
-  await expect(sheet.getByText('Location · differs')).toBeVisible();
-  await sheet.getByLabel('Location').fill('Study');
+  await expect(sheet.getByText('Place · differs')).toBeVisible();
+  await writePlace(sheet, 'Study');
   await sheet.getByRole('button', { name: 'Complete', exact: true }).click();
   await sheet.getByRole('button', { name: 'As new' }).click();
   await sheet.getByRole('button', { name: 'As new' }).click();
@@ -421,6 +435,57 @@ test('holding an item begins a choice, holding another one takes all between the
   await expect(page.getByRole('heading', { name: 'Shelf Filler 26', level: 1 })).toBeVisible();
 });
 
+test('the own places are chosen from, and what stands there goes along with a change', async ({ page, context, request }) => {
+  await keep(request, ['Sky Harbour', 'Night Ferry Express'], { location: 'Attic' });
+  await keep(request, ['Harbour Lamps'], { location: 'Study' });
+  const read = async () => (await (await request.get('/api/items')).json()).items.map(({ title, copy }) => `${title}: ${copy.location ?? '-'}`).sort();
+
+  // Another device that scans for the attic.
+  const other = await context.newPage();
+  await other.goto('/scan');
+  await other.getByRole('button', { name: 'Same for all' }).click();
+
+  // What was written to find one is no place of its own.
+  await other.getByRole('button', { name: 'New place' }).click();
+  await other.getByRole('textbox', { name: 'New place' }).fill('stu');
+  await expect(other.getByRole('button', { name: 'Attic', exact: true })).toBeHidden();
+  await other.getByRole('button', { name: 'Study', exact: true }).click();
+  await other.getByRole('button', { name: 'Attic', exact: true }).click();
+
+  await page.goto('/settings');
+  await expect(page.getByText('2 places to choose from')).toBeVisible();
+  await page.getByRole('link', { name: 'Change the places' }).click();
+  const names = page.locator('.places').getByRole('textbox');
+  const values = () => names.evaluateAll((boxes) => boxes.map(({ value }) => value).filter(Boolean));
+  await page.getByRole('textbox', { name: 'New place' }).fill('Cellar');
+  await page.getByRole('button', { name: 'Add the place' }).click();
+  await expect.poll(values).toEqual(['Attic', 'Cellar', 'Study']);
+
+  await page.getByRole('textbox', { name: 'Name of Attic' }).fill('Loft');
+  await page.getByRole('textbox', { name: 'Name of Attic' }).press('Enter');
+  await expect(page.getByText('It is called Loft now, also for 2 items')).toBeVisible();
+  await expect.poll(values).toEqual(['Cellar', 'Loft', 'Study']);
+  expect(await read()).toEqual(['Harbour Lamps: Study', 'Night Ferry Express: Loft', 'Sky Harbour: Loft']);
+  await expect(other.getByRole('button', { name: 'Loft', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await other.close();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(values).toEqual(['Attic', 'Cellar', 'Study']);
+  await expect.poll(read).toEqual(['Harbour Lamps: Study', 'Night Ferry Express: Attic', 'Sky Harbour: Attic']);
+
+  // Two that turn out to be the same, and one that goes away with something in it.
+  await page.getByRole('textbox', { name: 'Name of Study' }).fill('attic');
+  await page.getByRole('textbox', { name: 'Name of Study' }).press('Enter');
+  await expect(page.getByText('Attic exists already, and gets 1 item more.')).toBeVisible();
+  await page.getByRole('button', { name: 'Make one' }).click();
+  await expect.poll(values).toEqual(['Attic', 'Cellar']);
+  await page.getByRole('button', { name: 'Remove: Attic' }).click();
+  await expect(page.getByText('3 items stand there. Where do they go?')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cellar' }).click();
+  await expect(page.getByText('3 items moved to Cellar')).toBeVisible();
+  await expect.poll(values).toEqual(['Cellar']);
+  expect(await read()).toEqual(['Harbour Lamps: Cellar', 'Night Ferry Express: Cellar', 'Sky Harbour: Cellar']);
+});
+
 test('a change is there at once, also on another device', async ({ page, context, request }) => {
   await keep(request, ['Sky Harbour']);
   const other = await context.newPage();
@@ -433,7 +498,7 @@ test('a change is there at once, also on another device', async ({ page, context
   await page.getByRole('link', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Loose' }).click();
   await page.getByRole('button', { name: '4 of 5' }).click();
-  await page.getByLabel('Location').fill('Living room');
+  await writePlace(page, 'Living room');
   await page.getByLabel('Price paid').fill('12,5');
   await page.getByLabel('Title', { exact: true }).fill('Sky Harbour II');
   await page.getByRole('button', { name: 'Save' }).click();
@@ -569,7 +634,7 @@ test('no screen is wider than a small phone, however long the texts are', async 
   await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.every(({ state }) => state === 'check' || state === 'notFound')).toBe(true);
   const { entries } = await (await request.get('/api/queue')).json();
   await request.patch(`/api/items/${items[0].id}`, { data: { title: 'Clouds'.repeat(20), copy: { location: 'Attic'.repeat(20), tags: ['one', 'Two words'.repeat(9)], notes: 'x'.repeat(300) } } });
-  for (const path of ['/', '/choose', ...items.flatMap(({ id }) => [`/items/${id}`, `/items/${id}/edit`]), '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings']) {
+  for (const path of ['/', '/choose', ...items.flatMap(({ id }) => [`/items/${id}`, `/items/${id}/edit`]), '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings', '/settings/places']) {
     await page.goto(path);
     await page.locator('main').waitFor({ state: 'attached' });
     await page.waitForTimeout(250);

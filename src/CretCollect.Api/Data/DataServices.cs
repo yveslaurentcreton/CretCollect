@@ -1,4 +1,5 @@
 using Api.Collection;
+using Api.Places;
 using Api.Queue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -15,6 +16,7 @@ internal static class DataServices
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<CollectionDbContext>());
         services.AddScoped<IItemRepository, ItemRepository>();
         services.AddScoped<IQueueRepository, QueueRepository>();
+        services.AddScoped<IPlaceRepository, PlaceRepository>();
         services.AddHostedService<Housekeeping>();
         return services;
     }

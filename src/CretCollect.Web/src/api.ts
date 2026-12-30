@@ -181,6 +181,11 @@ export const api = {
   sources: (id: string) => read<Source[]>('GET', `/api/items/${id}/sources`),
   addPicture: (picture: Blob) => read<Picture>('POST', '/api/pictures', picture),
 
+  // Each of these gives the list as it is afterwards.
+  places: () => read<string[]>('GET', '/api/places'),
+  addPlace: (name: string) => read<string[]>('POST', '/api/places', { name }),
+  replacePlace: (name: string, by: string | null) => read<string[]>('POST', '/api/places/replace', { name, by }),
+
   queue: () => read<{ pause: Pause | null; entries: Entry[] }>('GET', '/api/queue'),
   enter: (codes: Code[]) => read<Entry[]>('POST', '/api/queue', { codes }),
   resume: async () => void (await ask('POST', '/api/queue/resume')),

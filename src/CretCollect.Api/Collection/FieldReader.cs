@@ -7,7 +7,8 @@ namespace Api.Collection;
 // Brings a value into the form of its field, as far as that is possible.
 internal static class FieldReader
 {
-    private const int MaximumText = 300;
+    public const int MaximumText = 300;
+
     private const int MaximumLongText = 10_000;
     private const int MaximumListed = 60;
     private const int MaximumNumber = 1_000_000;
@@ -26,7 +27,7 @@ internal static class FieldReader
 
         value = field.Form switch
         {
-            FieldForm.Text => ReadText(input, MaximumText),
+            FieldForm.Text or FieldForm.Place => ReadText(input, MaximumText),
             FieldForm.LongText => ReadText(input, MaximumLongText),
             FieldForm.List => ReadList(input),
             FieldForm.Number => ReadNumber(input),

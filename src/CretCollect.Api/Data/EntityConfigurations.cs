@@ -1,5 +1,6 @@
 using Api.Collection;
 using Api.Pictures;
+using Api.Places;
 using Api.Queue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -22,4 +23,9 @@ internal sealed class QueueEntryConfiguration : IEntityTypeConfiguration<QueueEn
         builder.Property(entry => entry.Proposal).HasConversion<JsonConverter<Proposal>, ReplacedAsAWhole<Proposal>>();
         builder.HasIndex(entry => new { entry.State, entry.Position });
     }
+}
+
+internal sealed class PlaceConfiguration : IEntityTypeConfiguration<Place>
+{
+    public void Configure(EntityTypeBuilder<Place> builder) => builder.HasKey(place => place.Name);
 }

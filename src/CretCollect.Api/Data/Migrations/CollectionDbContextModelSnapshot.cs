@@ -59,6 +59,16 @@ namespace Api.Data.Migrations
                     b.ToTable("Items");
                 });
 
+            modelBuilder.Entity("Api.Places.Place", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Name");
+
+                    b.ToTable("Places");
+                });
+
             modelBuilder.Entity("Api.Queue.QueueEntry", b =>
                 {
                     b.Property<Guid>("Id")

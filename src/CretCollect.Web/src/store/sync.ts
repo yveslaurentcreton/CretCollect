@@ -1,4 +1,6 @@
 import { api, ApiError, type Code, type Entry, type Item, type Pause } from '../api';
+import { withChanges } from '../fields';
+import { prefer, preferences } from '../preferences';
 import { disk } from './disk';
 import { dropItem, getState, putEntry, putItems, setState, type State } from './store';
 
@@ -20,8 +22,9 @@ let isSending = false;
 let meanwhile: (() => void)[] | undefined;
 
 export async function start(): Promise<void> {
-  const [collection, entries, outbox, about] = await Promise.all([
+  const [collection, places, entries, outbox, about] = await Promise.all([
     disk.read<KeptCollection>('collection'),
+    disk.read<State['places']>('places'),
     disk.read<readonly Entry[]>('entries'),
     disk.read<readonly Code[]>('outbox'),
     disk.read<State['about']>('about'),
@@ -30,6 +33,7 @@ export async function start(): Promise<void> {
     isLoaded: collection !== undefined,
     items: collection?.items ?? [],
     version: collection?.version ?? null,
+    places: places ?? [],
     entries: entries ?? [],
     outbox: outbox ?? [],
     about: about ?? null,
@@ -48,17 +52,18 @@ async function refresh(): Promise<void> {
   const arrived: (() => void)[] = [];
   meanwhile = arrived;
   try {
-    const [collection, queue, about] = await Promise.all([api.items(getState().version), api.queue(), api.about()]);
+    const [collection, places, queue, about] = await Promise.all([api.items(getState().version), api.places(), api.queue(), api.about()]);
     if (meanwhile !== arrived) {
       // Another reading began since, and knows more.
       return;
     }
 
     // An answer may be older than what arrived before it, so that counts once more.
-    setState({ ...collection, entries: queue.entries, pause: queue.pause, about, isLoaded: true, isFresh: true, isOnline: true });
+    setState({ ...collection, places, entries: queue.entries, pause: queue.pause, about, isLoaded: true, isFresh: true, isOnline: true });
     arrived.forEach((change) => change());
     keepCollection();
     keepEntries();
+    void disk.write('places', getState().places);
     void disk.write('about', about);
     await send();
   } catch (error) {
@@ -105,6 +110,16 @@ function listen(): void {
     dropItem(id);
     setState({ version });
     keepCollection();
+  });
+  on<{ places: string[]; replaced: string | null; by: string | null }>('places', ({ places, replaced, by }) => {
+    setState({ places });
+    void disk.write('places', places);
+
+    // What goes along with everything that is scanned on this device.
+    const { scanCopy } = preferences();
+    if (replaced !== null && scanCopy.location === replaced) {
+      prefer({ scanCopy: withChanges(scanCopy, { location: by }) });
+    }
   });
   on<Entry>('entry', (entry) => {
     putEntry(entry);

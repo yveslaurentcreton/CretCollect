@@ -84,6 +84,14 @@
 .settings section { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 3px; padding: 0 var(--side); }
 .settings section .choices { gap: 2px 2px; }
 .files { display: flex; gap: 3px; margin-top: 6px; }
+.settings a.soft { margin-top: 6px; color: var(--ink); }
+.places { --lit: var(--ink); --on-lit: var(--ground); display: grid; gap: 3px; }
+.places li, .places form { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 56px; }
+.places li { padding-left: var(--side); background: var(--sunken); transition: background-color 0.14s, color 0.14s; }
+.places li:has(input:focus) { --quiet: color-mix(in srgb, var(--on-lit) 72%, var(--lit)); background: var(--lit); color: var(--on-lit); }
+.places input { flex: 1; min-width: 0; font-size: 17px; }
+.places small { flex: none; color: var(--quiet); }
+.places .symbol { margin-right: 6px; color: var(--quiet); }
 .settings p { color: var(--quiet); }
 .settings p a { color: var(--ink); text-underline-offset: 4px; }
 .settings > .quiet-text { padding: 0 var(--side); }

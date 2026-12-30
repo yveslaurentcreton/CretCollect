@@ -3,9 +3,11 @@ import { api, type LookupService } from '../api';
 import type { Language } from '../fields';
 import { isInstalled, useInstallOffer } from '../install';
 import { Choices } from '../parts/Choices';
+import { Link } from '../parts/Link';
 import { Nav } from '../parts/Nav';
 import { prefer, usePreferences } from '../preferences';
 import { useStore } from '../store/store';
+import { usePlaces } from '../store/usePlaces';
 import { useLanguage, useTexts } from '../texts';
 
 const documentation = 'https://yveslaurentcreton.github.io/CretCollect/';
@@ -16,6 +18,7 @@ export function SettingsScreen() {
   const shown = useLanguage();
   const about = useStore((state) => state.about);
   const install = useInstallOffer();
+  const places = usePlaces();
 
   // A spreadsheet that writes 7,50 expects semicolons between the columns.
   const hasDecimalComma = (1.5).toLocaleString(navigator.language).includes(',');
@@ -62,6 +65,13 @@ export function SettingsScreen() {
           value={hasSound ? 'on' : 'off'}
           onChange={(value) => prefer({ hasSound: value === 'on' })}
         />
+      </section>
+      <section>
+        <h2>{t.places}</h2>
+        <p>{places.length === 0 ? t.placesHint : t.placesNow(places.length)}</p>
+        <Link to="/settings/places" className="soft">
+          {t.managePlaces}
+        </Link>
       </section>
       <section>
         <h2>{t.lookups}</h2>
