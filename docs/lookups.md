@@ -3,7 +3,7 @@
 CretCollect does not search the web itself. It asks
 [CretProduct](https://yveslaurentcreton.github.io/CretProduct/), a separate service that
 lets an AI search, checks what the pages say, and answers in one fixed form. The Compose
-file starts both.
+file starts both, or uses [one that you have already](installation.md#you-have-a-cretproduct-already).
 
 ## What it brings back
 
@@ -30,4 +30,5 @@ allows it: raise `Lookups__MaximumAtOnce` of CretProduct from its standard 2 to 
 
 ## Without it
 
-Leave `Lookups__Address` empty. You then fill in what you scan yourself.
+Write `CRETPRODUCT_ADDRESS=` and `CRETPRODUCT_COUNT=0` in the file `.env` beside
+`compose.yaml`. You then fill in what you scan yourself.
