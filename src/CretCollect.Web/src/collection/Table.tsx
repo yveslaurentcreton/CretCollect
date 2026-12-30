@@ -11,7 +11,7 @@ import { useIsWide, useWidth } from '../screen';
 import { boxOf, formatOf } from '../shelf/boxes';
 import { useLanguage, useTexts } from '../texts';
 import { isDescending, type Sort } from './browse';
-import { betweenColumns, columnsThatFit, readColumn, widthOf, type Column } from './columns';
+import { betweenColumns, columnsThatFit, readColumn, widthsOf, type Column } from './columns';
 import { ItemLink } from './ItemLink';
 import { useDrawn } from './useDrawn';
 
@@ -34,7 +34,7 @@ export function Table({ items, kind, sort, isReversed, onSort, nameOf }: TablePr
   const width = useWidth(frame) - coverWidth - betweenColumns(isWide);
   const shown = useMemo(() => columnsThatFit(items, kind, sort, width, isWide), [items, kind, sort, width, isWide]);
   const [count, end] = useDrawn(items, 30, 45);
-  const cells = [`${coverWidth}px`, 'minmax(0, 1fr)', ...shown.map((column) => `${widthOf(column, isWide)}px`)].join(' ');
+  const cells = [`${coverWidth}px`, 'minmax(0, 1fr)', ...widthsOf(shown, width, isWide).map((one) => `${one}px`)].join(' ');
   return (
     <div className="table" role="table" aria-label={t.collection} style={{ '--cells': cells, '--between': `${betweenColumns(isWide)}px` } as CSSProperties}>
       <div className="measure" ref={frame} />

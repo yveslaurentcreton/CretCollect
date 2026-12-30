@@ -66,6 +66,9 @@
   .offline { position: fixed; inset: 0 0 auto; }
   .offline ~ main { padding-top: 30px; }
 
+  /* What is read or filled in has a width that reads well, and stands in the middle of a screen that is wider. */
+  .thing, .adding, .settings { justify-content: center; }
+
   /* Reading and filling in have one plan, so nothing moves when someone begins to change something. */
   .thing { display: grid; grid-template-columns: 250px minmax(0, 760px); align-items: start; gap: 0 26px; padding: 0 var(--side) 32px; }
   .thing > .head { grid-column: 1 / -1; margin-inline: calc(var(--side) * -1); }
