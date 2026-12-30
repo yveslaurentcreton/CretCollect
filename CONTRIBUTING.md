@@ -28,7 +28,8 @@ The last one gives the address of the app. Enter a barcode from
 | `src/CretCollect.Api/Places` | The places that a user listed, and giving one another name |
 | `src/CretCollect.Api/Lookups` | The client of CretProduct |
 | `src/CretCollect.Api/Pictures`, `Live`, `Data` | Pictures and their sizes; changes for open screens; the database |
-| `src/CretCollect.Web/src/screens` | The screens of the app, built from `parts` |
+| `src/CretCollect.Web/src/screens` | The screens of the app, built from `parts`, `adding` and `settings` |
+| `src/CretCollect.Web/src/styles` | How it looks. The colours are in `tokens.css`, the corners and letters at the top of `base.css` |
 | `src/CretCollect.Web/src/collection`, `shelf` | Searching, sorting and selecting; showing it as covers, a list or spines |
 | `src/CretCollect.Web/src/scanner` | The camera and the barcode reader |
 | `src/CretCollect.Web/src/store` | What the device remembers, and keeping it equal to the service |

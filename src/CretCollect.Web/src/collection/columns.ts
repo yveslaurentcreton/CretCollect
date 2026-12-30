@@ -33,10 +33,10 @@ export function readColumn(item: Item, column: Column): string[] {
 
 // In points: on a phone, and on a larger screen.
 const widths: Record<Column, [small: number, large: number]> = {
-  format: [62, 150],
+  format: [62, 176],
   maker: [88, 160],
   edition: [84, 130],
-  genre: [84, 150],
+  genre: [84, 136],
   releaseDate: [38, 48],
   completeness: [66, 88],
   condition: [66, 84],

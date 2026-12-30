@@ -4,6 +4,10 @@ import { useSyncExternalStore } from 'react';
 export interface Toast {
   id: number;
   text: string;
+  // What happened along with it.
+  more?: string | undefined;
+  // Something was done, or something went wrong. Otherwise it is only good to know.
+  isDone?: boolean;
   isProblem?: boolean;
   action?: { name: string; run: () => void };
 }

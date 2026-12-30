@@ -1,8 +1,10 @@
-import type { ReactNode } from 'react';
+import { useRef } from 'react';
+import { columnsOnPhone } from './columnsOnPhone';
+import { useGlide } from './useGlide';
 
 export interface Choice<T extends string> {
   value: T;
-  name: ReactNode;
+  name: string;
 }
 
 interface ChoicesProps<T extends string> {
@@ -16,16 +18,12 @@ interface ChoicesProps<T extends string> {
 
 // One choice out of a few, all in sight.
 export function Choices<T extends string>({ label, options, value, onChange, canClear = false }: ChoicesProps<T>) {
+  const row = useRef<HTMLDivElement>(null);
+  useGlide(row, value);
   return (
-    <div className="choices" role="group" aria-label={label}>
+    <div ref={row} className="choices" role="group" aria-label={label} data-columns={columnsOnPhone(options.map(({ name }) => name)) ?? undefined}>
       {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          className="choice"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(canClear && option.value === value ? null : option.value)}
-        >
+        <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(canClear && option.value === value ? null : option.value)}>
           {option.name}
         </button>
       ))}

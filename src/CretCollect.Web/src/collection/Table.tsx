@@ -50,7 +50,7 @@ export function Table({ items, kind, sort, isReversed, onSort, nameOf }: TablePr
               <span key={column} role="columnheader" aria-sort={isSorted ? direction : 'none'} data-column={column}>
                 <button type="button" onClick={() => onSort(column)}>
                   {nameOf(column)}
-                  {isSorted && <Icon name={direction} />}
+                  {isSorted && <Icon name={direction} isSmall />}
                 </button>
               </span>
             );
@@ -107,7 +107,7 @@ function showColumn(item: Item, column: Column, language: Language, isWide: bool
       return (
         <>
           {value}
-          <Icon name="star" />
+          <Icon name="star" isSmall />
         </>
       );
     default: {

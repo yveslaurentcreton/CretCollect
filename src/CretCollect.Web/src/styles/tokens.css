@@ -1,22 +1,32 @@
-/* The colours of CretCollect, for the app and for the documentation site. The app is a wall in a gallery: white or nearly
-   black, and the covers bring the colour. Gold stands for one thing there: this asks something of you. Which side counts
-   follows from the color-scheme of whoever uses them. */
+/* The colours of CretCollect, for the app and for the documentation site: one calm ground with white sheets on it, and the
+   covers bring the colour. Gold stands for what is on or chosen, and for the next step. Which side counts follows from the
+   color-scheme of whoever uses them. */
 :root {
-  --ground: light-dark(#ffffff, #0c0c0d);
-  --surface: light-dark(#ffffff, #141416);
-  --sunken: light-dark(#f0f0f2, #1c1c1f);
-  --line: light-dark(#dedee2, #2b2b30);
-  --line-strong: light-dark(#b9b9c0, #4b4b53);
+  --ground: light-dark(#f7f7f4, #101113);
+  /* A sheet on the ground, and one that floats above it. */
+  --surface: light-dark(#ffffff, #1a1c1f);
+  --float: light-dark(#ffffff, #232528);
+  /* Where something is going to be, such as a cover. */
+  --sunken: light-dark(#ecebe7, #26282b);
+  /* Grey over whatever is below it: where you are, and the track of a choice with the thumb on it. */
+  --track: light-dark(rgb(24 22 14 / 0.062), rgb(255 255 255 / 0.08));
+  --thumb: light-dark(#ffffff, rgb(255 255 255 / 0.16));
+  /* A box to write in, and a switch that is off. */
+  --box: light-dark(#ffffff, rgb(255 255 255 / 0.05));
+  --off: light-dark(#a3a29b, #55565b);
+  --line: light-dark(#e6e5e0, rgb(255 255 255 / 0.09));
+  --line-strong: light-dark(#c9c8c1, rgb(255 255 255 / 0.2));
   --ink: light-dark(#101012, #f6f5f2);
-  --quiet: light-dark(#66666d, #9b9ba2);
+  --quiet: light-dark(#5f5e58, #a8a8a3);
   /* For large words only. */
-  --faint: light-dark(#8f8f96, #65656c);
-  --accent: light-dark(#8a5a00, #f4b83f);
+  --faint: light-dark(#8a8982, #75756e);
+  --accent: light-dark(#875800, #f4c14f);
   --accent-fill: #f2b134;
   --accent-ink: #221800;
+  --accent-edge: light-dark(#c08718, #f2b134);
+  --accent-ring: rgb(242 177 52 / 0.34);
   --accent-soft: light-dark(#fdf1d3, #32270e);
   --accent-line: light-dark(#e8c679, #6d5317);
-  --good: light-dark(#1c6b46, #74cf9d);
-  --bad: light-dark(#b0291d, #ffc0b7);
+  --bad: light-dark(#b0291d, #ffb3a8);
   --code: ui-monospace, "Cascadia Code", "SF Mono", Consolas, "Liberation Mono", monospace;
 }

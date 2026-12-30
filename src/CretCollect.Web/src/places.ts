@@ -24,9 +24,3 @@ const simple = (name: string): string => name.trim().normalize('NFC').toLowerCas
 
 // "attic" is no other place than "Attic".
 export const findPlace = (places: readonly Place[], name: string): Place | undefined => places.find((place) => place.name === name.trim()) ?? places.find((place) => simple(place.name) === simple(name));
-
-// The ones that hold the most, in the order in which they stand.
-export function fullest(places: readonly Place[], count: number): Place[] {
-  const first = new Set(places.toSorted((left, right) => right.count - left.count).slice(0, count));
-  return places.filter((place) => first.has(place));
-}

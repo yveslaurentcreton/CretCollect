@@ -7,11 +7,12 @@ import { copyOf, detailsOf } from '../fields';
 import { setMoving } from '../moving';
 import { usePaper } from '../paper';
 import { Facts } from '../parts/Facts';
+import { Head } from '../parts/Head';
 import { Icon } from '../parts/Icon';
 import { Link } from '../parts/Link';
-import { Nav } from '../parts/Nav';
 import { Stage } from '../parts/Stage';
 import { turnTo, wantsCalm } from '../router';
+import { useIsWide } from '../screen';
 import { useItem, useStore } from '../store/store';
 import { useLanguage, useTexts } from '../texts';
 
@@ -39,6 +40,7 @@ function ItemPage({ item }: { item: Item }) {
   const { before, after } = useNeighbours(item.id);
   const [near, setNear] = useState({ of: item.id, id: item.id });
   const page = useRef<HTMLElement>(null);
+  const isWide = useIsWide();
 
   // While someone sweeps, the colour and the words follow the cover that is most in sight.
   const slides = [before, item, after].filter((one) => one !== undefined);
@@ -60,12 +62,13 @@ function ItemPage({ item }: { item: Item }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <article className="item" ref={page}>
-      <Nav above="/" name={t.collection}>
-        <EditLink item={shown} className="button">
+    <article className="thing" ref={page}>
+      <Head above="/" name={t.collection} title={isWide ? shown.title : undefined}>
+        <EditLink item={shown} className="tool">
+          <Icon name="pencil" />
           {t.edit}
         </EditLink>
-      </Nav>
+      </Head>
       <Stage
         slides={slides}
         current={item}
@@ -75,11 +78,11 @@ function ItemPage({ item }: { item: Item }) {
           turnTo(`/items/${id}`);
         }}
       />
-      <About key={shown.id} item={shown}>
+      <About key={shown.id} item={shown} hasTitle={!isWide}>
         {after && shown === item && (
           <Link
             to={`/items/${after.id}`}
-            className="next"
+            className="panel next"
             onLeave={() => {
               window.scrollTo({ top: 0 });
               sweep(1);
@@ -106,15 +109,15 @@ function EditLink({ item, className, children }: { item: Item; className?: strin
   );
 }
 
-function About({ item, children }: { item: Item; children: ReactNode }) {
+function About({ item, hasTitle, children }: { item: Item; hasTitle: boolean; children: ReactNode }) {
   const t = useTexts();
   const language = useLanguage();
   const others = useStore((state) => state.items);
   const copies = item.barcode === null ? [] : others.filter((other) => other.barcode === item.barcode && other.id !== item.id);
   return (
     <div className="about">
-      <h1>{item.title}</h1>
-      <section>
+      {hasTitle && <h1>{item.title}</h1>}
+      <section className="panel">
         <h2>{t.myCopy}</h2>
         {Object.keys(item.copy).length > 0 ? (
           <Facts fields={copyOf(item.kind)} values={item.copy} />
@@ -124,12 +127,12 @@ function About({ item, children }: { item: Item; children: ReactNode }) {
           </p>
         )}
       </section>
-      <section>
+      <section className="panel">
         <h2>{t.details}</h2>
         <Facts fields={detailsOf(item.kind)} values={item.details} barcode={item.barcode} />
       </section>
       {copies.length > 0 && (
-        <section>
+        <section className="panel">
           <h2>{t.otherCopies}</h2>
           <ul className="links">
             {copies.map((copy) => (
@@ -143,8 +146,8 @@ function About({ item, children }: { item: Item; children: ReactNode }) {
         </section>
       )}
       <Sources id={item.id} />
-      <p className="quiet-text">{t.addedOn(showDate(item.addedAt.slice(0, 10), language))}</p>
       {children}
+      <p className="quiet-text">{t.addedOn(showDate(item.addedAt.slice(0, 10), language))}</p>
     </div>
   );
 }
@@ -168,10 +171,10 @@ function Sources({ id }: { id: string }) {
 export function SourceList({ sources }: { sources: Source[] }) {
   const t = useTexts();
   return sources.length === 0 ? null : (
-    <details className="sources">
+    <details className="panel sources">
       <summary>
         {t.foundOn} {t.pages(sources.length)}
-        <Icon name="down" />
+        <Icon name="down" isSmall />
       </summary>
       <ul className="links">
         {sources.map(({ url, title }) => (

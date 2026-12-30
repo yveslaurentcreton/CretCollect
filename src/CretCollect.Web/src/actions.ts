@@ -1,8 +1,9 @@
 import { api, ApiError, type Code, type Entry, type FieldValue, type Item, type ItemInput, type Kind, type OneOfSeveral, type Picture } from './api';
 import { readBarcode, isBook } from './barcode';
+import { kindOf } from './fields';
 import { createId } from './id';
 import type { Place } from './places';
-import { preferences } from './preferences';
+import { prefer, preferences } from './preferences';
 import { navigate } from './router';
 import { changeEach, keepEach, type ChangesOfAll } from './several';
 import { dropItem, getState, putEntry, putItem, putItems, setState } from './store/store';
@@ -33,12 +34,31 @@ export function enterCodes(lines: string[], kind: Kind | null): void {
   enter(lines.map((text) => ({ id: createId(), text, kind, copy: preferences().scanCopy })));
 }
 
+// Something of a kind that this device leaves out puts that kind on again, or it would disappear from sight. Gives what to
+// say about that, and what takes it back.
+function showKindsOf(items: readonly Item[]): { more: string | undefined; hideAgain: () => void } {
+  const { hiddenKinds } = preferences();
+  const back = hiddenKinds.filter((kind) => items.some((item) => item.kind === kind));
+  if (back.length === 0) {
+    return { more: undefined, hideAgain: () => undefined };
+  }
+
+  prefer({ hiddenKinds: hiddenKinds.filter((kind) => !back.includes(kind)) });
+  const language = languageOf(preferences());
+  return { more: texts().shownAgain(back.map((kind) => kindOf(kind).plural[language]).join(', ')), hideAgain: () => prefer({ hiddenKinds }) };
+}
+
 export async function changeItem(item: Item, change: ItemInput, picture: Picture | null): Promise<Item | ApiError> {
   putItem(preview(item, change, picture));
   try {
     const changed = await api.changeItem(item.id, change);
     putItem(changed);
     keepCollection();
+    const { more } = showKindsOf([changed]);
+    if (more !== undefined) {
+      showToast({ text: more });
+    }
+
     return changed;
   } catch (error) {
     putItem(item);
@@ -53,6 +73,7 @@ export async function changeItems(items: readonly Item[], changes: ChangesOfAll)
   if (problem === null) {
     showToast({
       text: texts().changedMany(items.length),
+      isDone: true,
       action: {
         name: texts().undo,
         run: () => {
@@ -115,7 +136,7 @@ export async function deleteItem(item: Item): Promise<boolean> {
     await api.deleteItem(item.id);
     dropItem(item.id);
     keepCollection();
-    showToast({ text: texts().deleted(item.title) });
+    showToast({ text: texts().deleted(item.title), isDone: true });
     return true;
   } catch (error) {
     tellProblem(error);
@@ -123,10 +144,11 @@ export async function deleteItem(item: Item): Promise<boolean> {
   }
 }
 
-const undoOf = (ids: string[]) => ({
+const undoOf = (ids: string[], hideAgain: () => void = () => undefined) => ({
   name: texts().undo,
   run: () => {
     hideToast();
+    hideAgain();
     Promise.all(ids.map((id) => api.restoreEntry(id)))
       .then((entries) => {
         entries.forEach(putEntry);
@@ -144,7 +166,8 @@ export async function keepEntry(entry: Entry, input: ItemInput): Promise<Item | 
     const item = await api.keep(entry.id, input);
     putItem(item);
     keepCollection();
-    showToast({ text: texts().kept(item.title), action: undoOf([entry.id]) });
+    const { more, hideAgain } = showKindsOf([item]);
+    showToast({ text: texts().kept(item.title), more, isDone: true, action: undoOf([entry.id], hideAgain) });
     return item;
   } catch (error) {
     putEntry(entry);
@@ -158,7 +181,8 @@ export async function keepReady(entries: Entry[]): Promise<void> {
     const items = await api.keepReady(entries.map(({ id }) => id));
     putItems(items);
     keepCollection();
-    showToast({ text: texts().keptMany(items.length), action: undoOf(entries.map(({ id }) => id)) });
+    const { more, hideAgain } = showKindsOf(items);
+    showToast({ text: texts().keptMany(items.length), more, isDone: true, action: undoOf(entries.map(({ id }) => id), hideAgain) });
   } catch (error) {
     entries.forEach(putEntry);
     tellProblem(error);
@@ -169,7 +193,7 @@ export async function removeEntry(entry: Entry): Promise<void> {
   putEntry(without(entry, 'removed'));
   try {
     await api.removeEntry(entry.id);
-    showToast({ text: texts().removed, action: undoOf([entry.id]) });
+    showToast({ text: texts().removed, isDone: true, action: undoOf([entry.id]) });
   } catch (error) {
     putEntry(entry);
     tellProblem(error);
@@ -193,7 +217,7 @@ export async function addItem(input: ItemInput): Promise<Item | ApiError> {
     const item = await api.addItem(input);
     putItem(item);
     keepCollection();
-    showToast({ text: texts().kept(item.title) });
+    showToast({ text: texts().kept(item.title), more: showKindsOf([item]).more, isDone: true });
     return item;
   } catch (error) {
     return toldOrFields(error);
@@ -238,7 +262,7 @@ const undoPlace = (change: () => Promise<string[]>) => ({
 export async function renamePlace({ name, count }: Place, by: string): Promise<boolean> {
   const isDone = await changePlaces(() => api.replacePlace(name, by));
   if (isDone) {
-    showToast({ text: texts().placeRenamed(by, count), action: undoPlace(() => api.replacePlace(by, name)) });
+    showToast({ text: texts().placeRenamed(by, count), isDone: true, action: undoPlace(() => api.replacePlace(by, name)) });
   }
 
   return isDone;
@@ -247,7 +271,7 @@ export async function renamePlace({ name, count }: Place, by: string): Promise<b
 // By another place, or by none. Only what nothing stood in can be taken back.
 export async function replacePlace({ name, count }: Place, by: string | null): Promise<void> {
   if (await changePlaces(() => api.replacePlace(name, by))) {
-    showToast({ text: count > 0 && by !== null ? texts().movedTo(count, by) : texts().deleted(name), ...(count === 0 && by === null && { action: undoPlace(() => api.addPlace(name)) }) });
+    showToast({ text: count > 0 && by !== null ? texts().movedTo(count, by) : texts().deleted(name), isDone: true, ...(count === 0 && by === null && { action: undoPlace(() => api.addPlace(name)) }) });
   }
 }
 

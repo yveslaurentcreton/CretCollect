@@ -1,7 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { addPlace, renamePlace, replacePlace } from '../actions';
+import { Duo } from '../parts/Duo';
 import { Icon } from '../parts/Icon';
-import { Nav } from '../parts/Nav';
+import { Options } from '../parts/Options';
+import { Rows } from '../parts/Rows';
 import { Sheet } from '../parts/Sheet';
 import { findPlace, type Place } from '../places';
 import { usePlaces } from '../store/usePlaces';
@@ -9,7 +11,7 @@ import { useTexts } from '../texts';
 import { showToast } from '../toasts';
 
 // The own places. Another name goes along to everything that stands there.
-export function PlacesScreen() {
+export function PlaceSettings({ title }: { title?: string }) {
   const t = useTexts();
   const places = usePlaces();
   // What has to be asked first: where things go when their place goes away, or whether two places become one.
@@ -53,15 +55,11 @@ export function PlacesScreen() {
     }
   };
   return (
-    <div className="settings">
-      <Nav above="/settings" name={t.settings} />
-      <h1 className="words">
-        <span>{t.places}</span>
-      </h1>
-      <p className="quiet-text">{t.placesHint}</p>
-      <ul className="places">
+    <>
+      <Rows {...(title !== undefined && { title })}>
         {places.map((place) => (
           <li key={place.name}>
+            <Duo of="place" />
             <input
               type="text"
               defaultValue={place.name}
@@ -78,24 +76,28 @@ export function PlacesScreen() {
               }}
             />
             <small>{t.itemsThere(place.count)}</small>
-            <button type="button" className="symbol" aria-label={`${t.remove}: ${place.name}`} onClick={() => remove(place)}>
-              <Icon name="close" />
+            <button type="button" className="plain square" aria-label={`${t.remove}: ${place.name}`} title={t.remove} onClick={() => remove(place)}>
+              <Icon name="trash" />
             </button>
           </li>
         ))}
         <li>
           <form onSubmit={add}>
+            <Duo of="place" />
             <input ref={box} type="text" placeholder={t.newPlace} aria-label={t.newPlace} autoComplete="off" enterKeyHint="done" />
-            <button type="submit" className="symbol" aria-label={t.addPlace}>
+            <button type="submit" className="plain square" aria-label={t.addPlace} title={t.addPlace}>
               <Icon name="plus" />
             </button>
           </form>
         </li>
-      </ul>
+      </Rows>
+      <p className="hint">{t.placesHint}</p>
       {question && <Question {...question} others={places.filter((place) => place !== question.place)} onClose={() => setQuestion(null)} />}
-    </div>
+    </>
   );
 }
+
+const nowhere = '';
 
 function Question({ place, into, others, onClose }: { place: Place; into?: Place; others: Place[]; onClose: () => void }) {
   const t = useTexts();
@@ -108,7 +110,7 @@ function Question({ place, into, others, onClose }: { place: Place; into?: Place
       <Sheet title={t.mergeTitle(place.name, into.name)} onClose={onClose}>
         <p>{t.mergeText(place.count, into.name)}</p>
         <footer className="actions">
-          <button type="button" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
+          <button type="button" className="plain" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
             {t.cancel}
           </button>
           <button type="button" className="main" onClick={(event) => answer(event.currentTarget, into.name)}>
@@ -121,17 +123,13 @@ function Question({ place, into, others, onClose }: { place: Place; into?: Place
 
   return (
     <Sheet title={t.deleteTitle(place.name)} onClose={onClose}>
-      <p>{t.whereTo(place.count)}</p>
-      <div className="options">
-        {others.map(({ name }) => (
-          <button key={name} type="button" onClick={(event) => answer(event.currentTarget, name)}>
-            {name}
-          </button>
-        ))}
-        <button type="button" onClick={(event) => answer(event.currentTarget, null)}>
-          {t.noPlaceYet}
-        </button>
-      </div>
+      <p className="quiet-text">{t.whereTo(place.count)}</p>
+      <Options
+        label={t.whereTo(place.count)}
+        options={[...others.map(({ name }) => ({ value: name, name, icon: <Duo of="place" /> })), { value: nowhere, name: t.noPlaceYet, icon: <Icon name="close" /> }]}
+        value={null}
+        onPick={(name, button) => answer(button, name === nowhere ? null : name)}
+      />
     </Sheet>
   );
 }

@@ -1,26 +1,39 @@
-import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent, type ReactNode } from 'react';
 import { addPicture } from '../actions';
 import type { Picture } from '../api';
 import { useTexts } from '../texts';
 import { Cover } from './Cover';
+import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 
 interface CoverButtonProps {
   picture: Picture | null;
-  title: string;
   onChoose: (picture: Picture | null) => void;
+  // Beside the cover, above what changes it.
+  children?: ReactNode;
 }
 
-// The cover of what is being changed. Pressing it offers another.
-export function CoverButton({ picture, title, onChoose }: CoverButtonProps) {
+// The cover of what is being changed. Pressing it offers another, and so does the button beside it.
+export function CoverButton({ picture, onChoose, children }: CoverButtonProps) {
   const t = useTexts();
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <button type="button" className="cover-button" onClick={() => setIsOpen(true)}>
-        <Cover picture={picture} title={title} size="l" isMoving />
-        <span className="soft">{t.changeCover}</span>
+      <button type="button" className="cover-button" tabIndex={-1} aria-hidden="true" onClick={() => setIsOpen(true)}>
+        {picture === null ? (
+          <span className="cover place wanted">
+            <Icon name="picture" />
+          </span>
+        ) : (
+          <Cover picture={picture} title="" size="l" isMoving />
+        )}
       </button>
+      <div className="beside">
+        {children}
+        <button type="button" className="tool" onClick={() => setIsOpen(true)}>
+          {picture === null ? t.chooseCover : t.changeCover}
+        </button>
+      </div>
       {isOpen && <CoverSheet hasPicture={picture !== null} onChoose={onChoose} onClose={() => setIsOpen(false)} />}
     </>
   );
@@ -51,13 +64,15 @@ function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
     }
   };
   return (
-    <Sheet title={t.changeCover} onClose={onClose}>
-      <div className="menu" aria-busy={isBusy}>
+    <Sheet title={t.cover} onClose={onClose}>
+      <div className="options" aria-busy={isBusy}>
         <label className="button">
+          <Icon name="camera" />
           {t.takePicture}
           <input type="file" accept="image/*" capture="environment" disabled={isBusy} onChange={(event) => void upload(event)} />
         </label>
         <label className="button">
+          <Icon name="picture" />
           {t.choosePicture}
           <input type="file" accept="image/*" disabled={isBusy} onChange={(event) => void upload(event)} />
         </label>
@@ -71,6 +86,7 @@ function CoverSheet({ hasPicture, onChoose, onClose }: CoverSheetProps) {
               onClose();
             }}
           >
+            <Icon name="trash" />
             {t.removeCover}
           </button>
         )}

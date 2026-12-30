@@ -54,7 +54,7 @@ function Stars({ count }: { count: FieldValue }) {
     <span className="stars" role="img" aria-label={t.stars(Number(count))}>
       {[1, 2, 3, 4, 5].map((star) => (
         <span key={star} data-on={star <= Number(count) || undefined}>
-          <Icon name="star" />
+          <Icon name="star" isSmall />
         </span>
       ))}
     </span>

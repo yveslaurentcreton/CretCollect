@@ -70,7 +70,7 @@ export function ItemLink({ item, children, ...rest }: Omit<LinkProps, 'to'> & { 
       onContextMenu={(event) => (finger || wasHeld) && event.preventDefault()}
     >
       {children}
-      {isChoosing && <i className="tick">{isChosen && <Icon name="check" />}</i>}
+      {isChoosing && <i className="tick">{isChosen && <Icon name="check" isSmall />}</i>}
     </Link>
   );
 }

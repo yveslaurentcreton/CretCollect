@@ -37,7 +37,7 @@ async function settle() {
 const inDoubt = ['Fjord Riders 98', 'Lantern Tactics'];
 const notYet = ['Harbour Lamps', 'The Umbrella Thieves', 'Deep Signal Nine', 'Orbit Janitor', 'Tumble Town Deluxe'];
 
-async function fill() {
+async function fillCollection() {
   await control({ delay: 80 });
   await enter(catalogue.filter(({ title }) => ![...inDoubt, ...notYet].includes(title)));
   const places = ['Living room', 'Attic, shelf 2', 'Study'];
@@ -45,8 +45,13 @@ async function fill() {
     const copy = { location: places[index % 3], condition: ['mint', 'veryGood', 'good'][index % 3], rating: 3 + (index % 3) };
     await send(`/api/queue/${id}/keep`, { copy: proposal.kind === 'game' ? { ...copy, completeness: 'complete', progress: 'done' } : copy });
   }
+}
 
-  await enter([...inDoubt, 'Harbour Lamps', 'The Umbrella Thieves'].map(find));
+// Two that ask something, several that are ready, and one that is looked up for as long as the photos take.
+async function fillQueue() {
+  await Promise.all((await readQueue()).map(({ id }) => fetch(`${base}/api/queue/${id}`, { method: 'DELETE' })));
+  await control({ delay: 80 });
+  await enter([...notYet.filter((title) => title !== 'Deep Signal Nine'), ...inDoubt].map(find));
   await settle();
   await control({ delay: 600_000 });
   await enter([find('Deep Signal Nine')]);
@@ -81,6 +86,11 @@ async function photograph(browser, name, path, prepare = async () => {}, options
     const context = await browser.newContext({ ...(options.isWide ? { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1.5 } : { ...devices['Pixel 7'], viewport: { width: 390, height: 800 }, deviceScaleFactor: 2 }), colorScheme, locale: 'en-GB', bypassCSP: true, serviceWorkers: 'block', permissions: ['camera'] });
     const page = await context.newPage();
     await page.addInitScript((chosen) => localStorage.setItem('preferences', JSON.stringify(chosen)), options.prefer ?? {});
+    if (!options.hasCamera) {
+      // It would go on scanning, and change the queue.
+      await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
+    }
+
     await page.goto(base + path);
     await page.addStyleTag({ content: styles });
     await prepare(page);
@@ -112,18 +122,22 @@ await Promise.all([
 await plain.close();
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${film}`] });
 try {
-  await fill();
+  await fillCollection();
   const seen = (selector) => (page) => page.waitForSelector(selector);
   await Promise.all([photograph(browser, 'collection', '/', seen('.covers img')), photograph(browser, 'collection-wide', '/', seen('.covers img'), { isWide: true })]);
-  await photograph(browser, 'queue', '/queue', seen('.row img'));
-  await photograph(browser, 'choice', '/queue', async (page) => {
-    await page.click('.row:has-text("Fjord Riders")');
-    await page.waitForSelector('.versions');
-  });
   const { items } = await (await fetch(`${base}/api/items`)).json();
   await photograph(browser, 'item', `/items/${items.find(({ title }) => title === 'Moss & Ember').id}`, seen('.stage img'));
-  await control({ delay: 400 });
-  await photograph(browser, 'scan', '/scan', (page) => page.waitForSelector('.scans li:nth-child(3)').then(() => page.waitForFunction(() => document.querySelectorAll('.scans img').length === 3)), { schemes: ['dark'] });
+
+  // While the first box is found, the next ones are looked up.
+  await control({ delay: 3_000 });
+  await photograph(browser, 'scan', '/add', (page) => page.waitForSelector('.row:has-text("Tumble Town") img'), { schemes: ['dark'], hasCamera: true });
+  await fillQueue();
+  await photograph(browser, 'queue', '/add', async (page) => {
+    await page.waitForSelector('.row:has-text("Harbour Lamps") img');
+    await page.locator('.rows:has-text("Your choice")').evaluate((group) => window.scrollTo(0, group.getBoundingClientRect().top - 12));
+  });
+  const [{ id }] = (await readQueue()).filter(({ proposal }) => proposal?.title === 'Fjord Riders 98');
+  await photograph(browser, 'choice', `/add/${id}`, seen('.asks'));
   await fillShelf(browser);
   const pull = async (page) => {
     await page.getByRole('button', { name: /^Games/ }).click();

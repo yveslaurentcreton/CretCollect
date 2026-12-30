@@ -10,8 +10,8 @@ interface SheetProps {
   children: ReactNode;
 }
 
-// Comes up from the bottom of a phone, and stands in the middle of a larger screen. The browser's own dialog keeps the
-// focus inside and closes on Escape or on the back gesture.
+// Comes up from the end of a phone, and stands in the middle of a larger screen. The browser's own dialog keeps the focus
+// inside and closes on Escape or on the back gesture.
 export function Sheet({ title, onClose, place, children }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const t = useTexts();
@@ -24,7 +24,7 @@ export function Sheet({ title, onClose, place, children }: SheetProps) {
       <div className="sheet-body">
         <header>
           <h2>{title}</h2>
-          <button type="button" className="symbol" aria-label={t.close} onClick={() => dialog.current?.close()}>
+          <button type="button" className="tool square" aria-label={t.close} onClick={() => dialog.current?.close()}>
             <Icon name="close" />
           </button>
         </header>

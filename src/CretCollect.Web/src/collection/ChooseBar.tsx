@@ -14,7 +14,7 @@ import { chooseOnly, useChosen } from './chosen';
 
 const stop = () => goBack('/');
 
-// In the place of the links while items are chosen: how many, and what can be done with them.
+// In the place of the bar while items are chosen: how many, and what can be done with them.
 export function ChooseBar({ found }: { found: readonly Item[] }) {
   const t = useTexts();
   const chosen = useChosen();
@@ -36,11 +36,11 @@ export function ChooseBar({ found }: { found: readonly Item[] }) {
   return (
     <>
       <div className="choose" role="group" aria-label={t.choose}>
-        <button type="button" className="symbol" aria-label={t.stopChoosing} onClick={stop}>
+        <button type="button" className="plain stop" aria-label={t.stopChoosing} onClick={stop}>
           <Icon name="close" />
         </button>
         <p role="status">{t.chosen(those.length)}</p>
-        <button type="button" onClick={() => chooseOnly(hasAll ? [] : [...chosen, ...found.map(({ id }) => id)])}>
+        <button type="button" className="plain" onClick={() => chooseOnly(hasAll ? [] : [...chosen, ...found.map(({ id }) => id)])}>
           {hasAll ? t.none : t.all}
         </button>
         <button type="button" className="main" disabled={those.length === 0} onClick={() => setIsChanging(true)}>
@@ -112,8 +112,9 @@ function ChangeSheet({ items, onClose }: { items: readonly Item[]; onClose: () =
         <div className="fields">
           {copy.filter(({ key }) => isOpen || usualForSeveral.has(key)).map(fieldOf('copy'))}
           {!isOpen && (
-            <button type="button" className="soft" onClick={() => setIsOpen(true)}>
+            <button type="button" className="tool" onClick={() => setIsOpen(true)}>
               {t.more}
+              <Icon name="down" isSmall />
             </button>
           )}
         </div>
@@ -125,7 +126,7 @@ function ChangeSheet({ items, onClose }: { items: readonly Item[]; onClose: () =
         )}
       </div>
       <footer className="actions">
-        <button type="button" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
+        <button type="button" className="plain" onClick={(event) => event.currentTarget.closest('dialog')?.close()}>
           {t.cancel}
         </button>
         <button type="button" className="main" disabled={isSaving} onClick={(event) => void save(event.currentTarget.closest('dialog'))}>

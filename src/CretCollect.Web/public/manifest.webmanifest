@@ -16,7 +16,6 @@
     { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
   "shortcuts": [
-    { "name": "Scan", "url": "/scan" },
-    { "name": "Queue", "url": "/queue" }
+    { "name": "Add", "url": "/add" }
   ]
 }
