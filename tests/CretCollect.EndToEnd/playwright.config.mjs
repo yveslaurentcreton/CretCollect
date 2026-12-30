@@ -11,7 +11,8 @@ export default defineConfig({
   outputDir: 'test-results/failed',
   fullyParallel: true,
   workers: stacks.length,
-  timeout: 30_000,
+  // Three browsers and their services share the four processors of a runner on GitHub.
+  timeout: 60_000,
   expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   reporter: 'list',

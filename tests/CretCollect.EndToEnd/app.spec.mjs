@@ -64,6 +64,14 @@ async function keep(request, titles, copy) {
 
 const row = (page, title) => page.locator('.row', { hasText: title });
 
+// A word or a date that breaks takes more than one.
+const heightInLines = (text) =>
+  text.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+  });
+
 // One out of a list that a box opens.
 async function choose(screen, box, name) {
   await screen.getByRole('combobox', { name: box }).click();
@@ -300,6 +308,7 @@ test('the list is a table with what fits, and the name of a column sorts by it',
   await expect(page.getByRole('columnheader')).toHaveText(['Cover', 'Title', 'Platform', 'Year']);
   await expect(lines).toHaveCount(4);
   await expect(lines.filter({ hasText: 'Sky Harbour' })).toHaveText('Sky HarbourPS22003');
+  await expect.poll(() => heightInLines(lines.filter({ hasText: 'Paperback' }).locator('[data-column=format]'))).toBe(1);
 
   await page.getByRole('button', { name: 'Year' }).click();
   await expect(page.getByRole('columnheader', { name: 'Year' })).toHaveAttribute('aria-sort', 'descending');
@@ -311,6 +320,7 @@ test('the list is a table with what fits, and the name of a column sorts by it',
   // A larger screen has room for more, and all of a line opens the item.
   await page.setViewportSize({ width: 1200, height: 800 });
   await expect(page.getByRole('columnheader')).toHaveText(['Cover', 'Title', 'Platform', 'Maker', 'Genre', 'Year', 'Added']);
+  await expect.poll(() => heightInLines(lines.filter({ hasText: 'Sky Harbour' }).locator('[data-column=added]'))).toBe(1);
   await lines.filter({ hasText: 'Night Ferry Express' }).getByText('Puzzle').click({ force: true });
   await expect(page.getByRole('heading', { name: 'Night Ferry Express', level: 1 })).toBeVisible();
 });

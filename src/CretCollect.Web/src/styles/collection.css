@@ -50,7 +50,7 @@
 .line { position: relative; min-height: 48px; box-shadow: inset 0 -1px var(--line); font-size: 13px; line-height: 1.2; content-visibility: auto; contain-intrinsic-size: auto 48px; }
 .line .cover { width: 36px; }
 .line [role='cell'] { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.line [data-column] { color: var(--quiet); }
+.line [data-column] { color: var(--quiet); font-stretch: 90%; }
 .line a { font-size: 16px; font-weight: 600; text-decoration: none; }
 /* All of the line leads to the item. */
 .line a::before { content: ''; position: absolute; z-index: 1; inset: 0; }

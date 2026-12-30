@@ -31,19 +31,19 @@ export function readColumn(item: Item, column: Column): string[] {
   }
 }
 
-// In points: on a phone, and on a larger screen.
+// In points: on a phone, and on a larger screen. "Paperback", "Woonkamer", "€ 1.249,99" and "May 28, 2026" stay whole.
 const widths: Record<Column, [small: number, large: number]> = {
-  format: [62, 176],
+  format: [60, 176],
   maker: [88, 160],
   edition: [84, 130],
-  genre: [84, 136],
+  genre: [84, 130],
   releaseDate: [38, 48],
   completeness: [66, 88],
   condition: [66, 84],
-  location: [66, 140],
-  rating: [40, 48],
-  price: [58, 72],
-  added: [78, 92],
+  location: [68, 140],
+  rating: [46, 48],
+  price: [62, 78],
+  added: [78, 106],
 };
 
 export const widthOf = (column: Column, isWide: boolean): number => widths[column][isWide ? 1 : 0];

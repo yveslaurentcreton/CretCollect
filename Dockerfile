@@ -15,7 +15,7 @@ COPY src/CretCollect.Web/ ./
 RUN npm run build
 
 # The version of the SDK follows global.json.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.405-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
 ARG TARGETARCH
 # The release passes its version; any other build carries the development version of Directory.Build.props.
 ARG VERSION=
@@ -30,7 +30,7 @@ RUN --mount=type=cache,id=cretcollect-nuget,target=/root/.nuget/packages,sharing
     && chmod -R u=rwX,go=rX /app \
     && mkdir /data
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:2721816bf06e13da5a162a9e3ee759ae475697f75730e25cca647976034896e0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-chiseled@sha256:b0d2fb5222beaf8dd6501192a8cafbef42a04fcfcc72602ecd4c4e756aacc2fb
 ARG VERSION=
 LABEL org.opencontainers.image.title="CretCollect" \
       org.opencontainers.image.description="Your games, films, music and books in one collection, on your own server." \
