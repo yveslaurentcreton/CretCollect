@@ -2,8 +2,8 @@ import { memo, type CSSProperties } from 'react';
 import type { Item } from '../api';
 import { setMoving, useIsMoving } from '../moving';
 import { Cover } from '../parts/Cover';
-import { Link } from '../parts/Link';
 import { useSummaryOf, useTexts } from '../texts';
+import { ItemLink } from './ItemLink';
 import { useDrawn } from './useDrawn';
 
 interface CoversProps {
@@ -34,12 +34,12 @@ const Tile = memo(function Tile({ item, summary, frame }: { item: Item; summary:
   const isMoving = useIsMoving(item.id);
   return (
     <li>
-      <Link to={`/items/${item.id}`} className="copy" data-moves={item.id} onLeave={() => setMoving(item.id)}>
+      <ItemLink item={item} className="copy" data-moves={item.id} onLeave={() => setMoving(item.id)}>
         <Cover picture={item.picture} title={item.title} size="s" frame={frame} isMoving={isMoving} />
         <span className="name">
           <strong>{item.title}</strong> <small>{summary}</small>
         </span>
-      </Link>
+      </ItemLink>
     </li>
   );
 });

@@ -17,6 +17,8 @@ interface FieldInputProps {
   error?: string | undefined;
   // Over the whole width, though half of it would do.
   isAlone?: boolean;
+  // Beside the name.
+  note?: string | undefined;
 }
 
 // Two of these fit beside each other.
@@ -42,13 +44,14 @@ export function findAlone(fields: readonly Field[]): Set<string> {
 }
 
 export function FieldInput(props: FieldInputProps) {
-  const { field, error, isAlone = false } = props;
+  const { field, error, isAlone = false, note } = props;
   const language = useLanguage();
   const id = useId();
   const isGroup = field.form === 'choice' || field.form === 'rating';
+  const name = [field.name[language], note].filter(Boolean).join(' · ');
   return (
     <div className={isShort(field) && !isAlone ? 'field' : 'field long'}>
-      {isGroup ? <span className="label">{field.name[language]}</span> : <label htmlFor={id}>{field.name[language]}</label>}
+      {isGroup ? <span className="label">{name}</span> : <label htmlFor={id}>{name}</label>}
       <Control {...props} id={id} language={language} />
       {error && <p className="error">{error}</p>}
     </div>

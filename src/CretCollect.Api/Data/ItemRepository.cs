@@ -14,6 +14,9 @@ internal sealed class ItemRepository(CollectionDbContext database) : IItemReposi
     public async Task<Item?> FindAsync(ItemId id, CancellationToken cancellationToken) =>
         await _database.Items.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<Item>> FindAsync(IReadOnlyCollection<ItemId> ids, CancellationToken cancellationToken) =>
+        await _database.Items.Where(item => ids.Contains(item.Id)).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Item>> ListAsync(CancellationToken cancellationToken) =>
         await _database.Items.AsNoTracking().OrderByDescending(item => item.AddedAt).ToListAsync(cancellationToken);
 }

@@ -15,6 +15,7 @@
 .bar a { display: flex; align-items: center; justify-content: center; padding: 0 0 var(--safe-bottom); color: var(--quiet); font-weight: 500; text-decoration: none; white-space: pre; touch-action: manipulation; }
 .bar a[aria-current] { color: var(--ink); }
 .bar a.main { color: var(--ground); font-weight: 600; }
+:root:has(.choose) .bar a { visibility: hidden; }
 .bar [data-asks] sup { padding: 1px 4px 2px; background: var(--accent-fill); color: var(--accent-ink); font-weight: 700; line-height: 1; }
 .mark, .only-wide, .bar .only-wide { display: none; }
 .mark .bracket { fill: none; stroke: var(--ink); stroke-width: 7; stroke-linejoin: round; }
@@ -112,18 +113,21 @@
 .actions > .main { font-weight: 600; }
 
 /* Sheets */
-.sheet { width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); overflow: visible; }
+.sheet { --above: 12px; width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); overflow: visible; }
 .sheet::backdrop { background: rgb(0 0 0 / 0.6); }
 .sheet .fields { margin-top: 2px; }
-.sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; max-height: 88dvh; padding: 12px var(--side) calc(var(--safe-bottom) + 16px); overflow-y: auto; overscroll-behavior: contain; }
+.sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-height: 88dvh; padding: var(--above) var(--side) calc(var(--safe-bottom) + 16px); overflow-y: auto; overscroll-behavior: contain; scroll-padding: 76px 0 72px; }
 .sheet-body:has(> .actions) { padding-bottom: 0; }
-.sheet-body > header { display: flex; align-items: center; justify-content: space-between; }
+/* It stays, with the way out, while what is below it scrolls. */
+.sheet-body > header { position: sticky; z-index: 3; top: calc(var(--above) * -1); display: flex; align-items: center; justify-content: space-between; margin: calc(var(--above) * -1) calc(var(--side) * -1) 0; padding: var(--above) var(--side) 0; background: var(--ground); }
 .sheet-body > header h2 { font-size: 27px; font-stretch: var(--narrow); line-height: 1.05; letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .sheet-body > header .symbol { margin-right: -11px; }
-.sheet-body > .actions { position: sticky; bottom: 0; margin: 6px calc(var(--side) * -1) 0; padding-bottom: var(--safe-bottom); background: var(--ground); }
+.sheet-body > .actions { position: sticky; z-index: 3; bottom: 0; margin: 6px calc(var(--side) * -1) 0; padding-bottom: var(--safe-bottom); background: var(--ground); }
 .menu { display: grid; justify-items: start; gap: 4px; font-size: 19px; }
 .menu > * { min-height: 50px; }
-.filters { display: grid; align-content: start; gap: 18px; }
+.filters, .several { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; }
+.several { gap: 10px; }
+.several > p { text-wrap: balance; }
 
 /* Messages */
 .toasts { position: fixed; z-index: 30; inset: auto 0 calc(var(--bar) + var(--safe-bottom)); pointer-events: none; }

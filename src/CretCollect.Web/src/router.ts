@@ -19,6 +19,13 @@ function subscribe(listener: () => void): () => void {
 }
 
 export const usePath = (): string => useSyncExternalStore(subscribe, () => path);
+export const isAt = (address: string): boolean => path === address;
+export const useIsAt = (address: string): boolean => useSyncExternalStore(subscribe, () => isAt(address));
+export { subscribe as onMove };
+
+// Choosing items to change happens in the collection itself: only the address is another, so that going back ends it.
+export const choosing = '/choose';
+const screenOf = (address: string): string => (address === choosing ? '/' : address);
 
 // The part of the address that says which one of a list is open: "7" in /items/7.
 export const partOf = (address: string, index: number): string | undefined => address.split('/').filter(Boolean)[index];
@@ -121,13 +128,21 @@ export function navigate(next: string, options: { replace?: boolean } = {}): voi
   }
 
   leaveField();
-  scrolls.set(path, window.scrollY);
+  scrolls.set(screenOf(path), window.scrollY);
   hasTurned = false;
-  change(() => {
+  const isSameScreen = screenOf(next) === screenOf(path);
+  const draw = () => {
     window.history[options.replace ? 'replaceState' : 'pushState']({ depth: options.replace ? depth() : depth() + 1 }, '', next);
     show(next);
-    window.scrollTo(0, 0);
-  });
+    if (!isSameScreen) {
+      window.scrollTo(0, 0);
+    }
+  };
+  if (isSameScreen) {
+    draw();
+  } else {
+    change(draw);
+  }
 }
 
 // Another one of the same screens takes the place of this one, which shows that by itself.
@@ -151,10 +166,10 @@ window.addEventListener('popstate', (event) => {
   const next = window.location.pathname;
   const left = path;
   leaveField();
-  scrolls.set(left, window.scrollY);
+  scrolls.set(screenOf(left), window.scrollY);
   const draw = () => {
     show(next);
-    window.scrollTo(0, scrolls.get(next) ?? 0);
+    window.scrollTo(0, scrolls.get(screenOf(next)) ?? 0);
 
     // Whoever turned to another one in the meantime comes back to that one.
     if (hasTurned) {
@@ -164,7 +179,7 @@ window.addEventListener('popstate', (event) => {
   };
 
   // An iPhone shows a movement of its own while someone swipes back; a second one would play the same again.
-  if (event.hasUAVisualTransition) {
+  if (event.hasUAVisualTransition || screenOf(next) === screenOf(left)) {
     draw();
   } else {
     change(draw);

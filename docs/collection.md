@@ -54,6 +54,21 @@ without saving, a message offers to go on for as long as it is in sight.
 **Delete from the collection** stands below the form. It asks first, because it cannot be
 undone.
 
+## Changing several at once
+
+For what a whole shelf has in common, such as its place:
+
+1. Press **Select**, or hold an item. A press then selects or releases one, also in the
+   list and on the shelf.
+2. Take a row of them by holding the last one, or with Shift on a computer. **All** takes
+   everything that the collection shows, so search or filter first to take only that.
+3. Press **Change** and fill in what they get.
+
+A field shows what all of them have already, and says when it **differs**. What you leave
+alone stays as it is in each. A tag that you add comes beside the ones that an item has.
+
+**Undo** gives every item its own values back, for as long as the message is in sight.
+
 ## Taking your data along
 
 **Settings** offers the whole collection as a file:

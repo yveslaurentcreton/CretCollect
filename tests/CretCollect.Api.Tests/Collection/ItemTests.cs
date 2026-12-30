@@ -96,6 +96,70 @@ public sealed class ItemTests
     }
 
     [Fact]
+    public async Task ChangeSeveral_EachGetsItsOwnValuesAndTheRestStays()
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+        var game = await client.PostAsync("/api/items", new { kind = "game", title = "Sky Harbour", details = new { platform = "Wii" }, copy = new { location = "Attic", tags = new[] { "Gift" } } }, Cancellation);
+        var book = await client.PostAsync("/api/items", new { kind = "book", title = "The Salt Ledger", copy = new { rating = 4 } }, Cancellation);
+        var other = await client.PostAsync("/api/items", new { title = "Night Ferry", copy = new { location = "Attic" } }, Cancellation);
+
+        // Act
+        var response = await client.PatchAsJsonAsync("/api/items", new
+        {
+            items = new object[]
+            {
+                new { id = game["id"], copy = new { location = "Study", tags = new[] { "Gift", "Flea market" } } },
+                new { id = book["id"], copy = new { location = "Study", rating = "" } },
+                new { id = Guid.NewGuid(), copy = new { location = "Study" } },
+            },
+        }, Cancellation);
+
+        // Assert
+        var changed = (await response.Content.ReadFromJsonAsync<JsonArray>(Cancellation))!;
+        Assert.Equal(["Sky Harbour", "The Salt Ledger"], changed.Select(item => item!.Text("title")).Order());
+        var copies = (await client.ReadItemsAsync(Cancellation)).ToDictionary(item => item.Text("title"), item => item["copy"]!.ToJsonString());
+        Assert.Equal("{\"location\":\"Study\",\"tags\":[\"Gift\",\"Flea market\"]}", copies["Sky Harbour"]);
+        Assert.Equal("{\"location\":\"Study\"}", copies["The Salt Ledger"]);
+        Assert.Equal(other["copy"]!.ToJsonString(), copies["Night Ferry"]);
+    }
+
+    [Fact]
+    public async Task ChangeSeveral_OneValueDoesNotFit_ChangesNone()
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+        var game = await client.PostAsync("/api/items", new { kind = "game", title = "Sky Harbour" }, Cancellation);
+        var book = await client.PostAsync("/api/items", new { kind = "book", title = "The Salt Ledger" }, Cancellation);
+        var known = (await client.GetAsync("/api/items", Cancellation)).Headers.ETag!;
+
+        // Act: a book is not played with or without its box.
+        var response = await client.PatchAsJsonAsync("/api/items", new { items = new[] { new { id = game["id"], copy = new { completeness = "boxed" } }, new { id = book["id"], copy = new { completeness = "boxed" } } } }, Cancellation);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["copy.completeness"], await response.ReadErrorsAsync(Cancellation));
+        Assert.Equal(HttpStatusCode.NotModified, (await AskAsync(client, known)).StatusCode);
+        Assert.All(await client.ReadItemsAsync(Cancellation), item => Assert.Equal("{}", item["copy"]!.ToJsonString()));
+    }
+
+    [Fact]
+    public async Task Change_AnItemThatIsGone_IsNotFound()
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+
+        // Act
+        var response = await client.PatchAsJsonAsync($"/api/items/{Guid.NewGuid()}", new { title = "Sky Harbour" }, Cancellation);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Delete_AnItem_RemovesItOnce()
     {
         // Arrange

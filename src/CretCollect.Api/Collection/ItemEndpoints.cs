@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Api.Collection;
 
+internal sealed record ChangeSeveralBody(IReadOnlyList<OneOfSeveral>? Items);
+
 internal static class ItemEndpoints
 {
     private const string Route = "/api/items";
@@ -11,6 +13,7 @@ internal static class ItemEndpoints
     {
         routes.MapGet(Route, ListAsync);
         routes.MapPost(Route, AddAsync);
+        routes.MapPatch(Route, ChangeSeveralAsync);
         routes.MapPatch(Route + "/{id:guid}", ChangeAsync);
         routes.MapDelete(Route + "/{id:guid}", DeleteAsync);
         routes.MapGet(Route + "/{id:guid}/sources", ReadSourcesAsync);
@@ -40,18 +43,29 @@ internal static class ItemEndpoints
     private static async Task<Results<Created<ItemResponse>, ValidationProblem>> AddAsync(ItemInput input, AddItem addItem, CancellationToken cancellationToken) =>
         await addItem.ExecuteAsync(input, cancellationToken) switch
         {
-            ChangeItemOutcome.Done done => TypedResults.Created($"{Route}/{done.Item.Id.Value}", done.Item.ToResponse()),
-            ChangeItemOutcome.Refused refused => TypedResults.ValidationProblem(refused.Errors),
+            AddItemOutcome.Added added => TypedResults.Created($"{Route}/{added.Item.Id.Value}", added.Item.ToResponse()),
+            AddItemOutcome.Refused refused => TypedResults.ValidationProblem(refused.Errors),
             _ => throw new System.Diagnostics.UnreachableException(),
         };
 
-    private static async Task<Results<Ok<ItemResponse>, NotFound, ValidationProblem>> ChangeAsync(Guid id, ItemInput input, ChangeItem changeItem, CancellationToken cancellationToken) =>
-        await changeItem.ExecuteAsync(new ItemId(id), input, cancellationToken) switch
+    private static async Task<Results<Ok<ItemResponse>, NotFound, ValidationProblem>> ChangeAsync(Guid id, ItemInput input, ChangeItems changeItems, CancellationToken cancellationToken) =>
+        await changeItems.ExecuteAsync(new Dictionary<ItemId, ItemInput> { [new ItemId(id)] = input }, cancellationToken) switch
         {
-            ChangeItemOutcome.Done done => TypedResults.Ok(done.Item.ToResponse()),
-            ChangeItemOutcome.Refused refused => TypedResults.ValidationProblem(refused.Errors),
+            ChangeItemsOutcome.Changed { Items: [var item] } => TypedResults.Ok(item.ToResponse()),
+            ChangeItemsOutcome.Refused refused => TypedResults.ValidationProblem(refused.Errors),
             _ => TypedResults.NotFound(),
         };
+
+    private static async Task<Results<Ok<IReadOnlyList<ItemResponse>>, ValidationProblem>> ChangeSeveralAsync(ChangeSeveralBody body, ChangeItems changeItems, CancellationToken cancellationToken)
+    {
+        var inputs = (body.Items ?? []).DistinctBy(item => item.Id).ToDictionary(item => new ItemId(item.Id), ItemInput (item) => item);
+        return await changeItems.ExecuteAsync(inputs, cancellationToken) switch
+        {
+            ChangeItemsOutcome.Changed changed => TypedResults.Ok<IReadOnlyList<ItemResponse>>([.. changed.Items.Select(item => item.ToResponse())]),
+            ChangeItemsOutcome.Refused refused => TypedResults.ValidationProblem(refused.Errors),
+            _ => throw new System.Diagnostics.UnreachableException(),
+        };
+    }
 
     private static async Task<Results<NoContent, NotFound>> DeleteAsync(Guid id, DeleteItem deleteItem, CancellationToken cancellationToken) =>
         await deleteItem.ExecuteAsync(new ItemId(id), cancellationToken) ? TypedResults.NoContent() : TypedResults.NotFound();

@@ -29,11 +29,38 @@ public sealed class LiveTests
         var removed = (events.Current.EventType, Data: JsonNode.Parse(events.Current.Data)!);
 
         // Assert
-        Assert.Equal("item", added.EventType);
-        Assert.Equal("Sky Harbour", added.Data["item"]!.Text("title"));
+        Assert.Equal("items", added.EventType);
+        Assert.Equal("Sky Harbour", Assert.Single(added.Data["items"]!.AsArray())!.Text("title"));
         Assert.Equal("itemRemoved", removed.EventType);
         Assert.Equal(item["id"]!.GetValue<string>(), removed.Data.Text("id"));
         Assert.NotEqual(added.Data.Text("version"), removed.Data.Text("version"));
+    }
+
+    [Fact]
+    public async Task Events_SeveralItemsAtOnce_ArriveInOneMessage()
+    {
+        // Arrange
+        await using var application = new CollectionApplication(looksUp: false);
+        using var client = application.CreateClient();
+        var ids = new List<JsonNode>();
+        foreach (var title in new[] { "Sky Harbour", "Night Ferry", "Orbit Janitor" })
+        {
+            ids.Add((await client.PostAsync("/api/items", new { title }, Cancellation))["id"]!);
+        }
+
+        await using var stream = await client.GetStreamAsync(new Uri("/api/events", UriKind.Relative), Cancellation);
+        await using var events = SseParser.Create(stream).EnumerateAsync(Cancellation).Where(change => change.EventType != "still").GetAsyncEnumerator(Cancellation);
+        await events.MoveNextAsync();
+
+        // Act
+        await client.PatchAsJsonAsync("/api/items", new { items = ids.Select(id => new { id, copy = new { location = "Attic" } }) }, Cancellation);
+        await events.MoveNextAsync();
+
+        // Assert
+        Assert.Equal("items", events.Current.EventType);
+        var items = JsonNode.Parse(events.Current.Data)!["items"]!.AsArray();
+        Assert.Equal(3, items.Count);
+        Assert.All(items, item => Assert.Equal("Attic", item!["copy"]!.Text("location")));
     }
 
     [Theory]

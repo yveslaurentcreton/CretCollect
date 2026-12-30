@@ -7,12 +7,12 @@ import { Cover } from '../parts/Cover';
 import { showValue } from '../parts/Fields';
 import { anyFrame } from '../parts/fit';
 import { Icon } from '../parts/Icon';
-import { Link } from '../parts/Link';
 import { useIsWide, useWidth } from '../screen';
 import { boxOf, formatOf } from '../shelf/boxes';
 import { useLanguage, useTexts } from '../texts';
 import { isDescending, type Sort } from './browse';
 import { betweenColumns, columnsThatFit, readColumn, widthOf, type Column } from './columns';
+import { ItemLink } from './ItemLink';
 import { useDrawn } from './useDrawn';
 
 interface TableProps {
@@ -76,9 +76,9 @@ const Line = memo(function Line({ item, columns, isWide }: { item: Item; columns
         <Cover picture={item.picture} title="" size="s" frame={anyFrame} isMoving={isMoving} />
       </span>
       <span role="cell">
-        <Link to={`/items/${item.id}`} onLeave={() => setMoving(item.id)}>
+        <ItemLink item={item} onLeave={() => setMoving(item.id)}>
           {item.title}
-        </Link>
+        </ItemLink>
       </span>
       {columns.map((column) => (
         <span key={column} role="cell" data-column={column}>

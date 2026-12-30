@@ -1,12 +1,12 @@
 import { memo, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Item } from '../api';
+import { ItemLink } from '../collection/ItemLink';
 import { useDrawn } from '../collection/useDrawn';
 import { inkOn } from '../colors';
 import { setMoving, useMoving } from '../moving';
 import { Count } from '../parts/Count';
 import { Cover } from '../parts/Cover';
 import { blankRatio } from '../parts/fit';
-import { Link } from '../parts/Link';
 import { useIsWide, useWidth } from '../screen';
 import { useTexts } from '../texts';
 import { fillBoards, lettersOf, type Board, type Group, type Part } from './arrange';
@@ -118,7 +118,7 @@ const Spine = memo(function Spine({ item, scale, isPulled }: { item: Item; scale
   };
   return (
     <li className={isPulled ? 'spine pulled' : 'spine'} style={style}>
-      <Link to={`/items/${item.id}`} onLeave={leave}>
+      <ItemLink item={item} onLeave={leave}>
         <span className="side" data-moves={item.id}>
           {cap && <i>{cap.name}</i>} <span>{title}</span>
         </span>
@@ -127,7 +127,7 @@ const Spine = memo(function Spine({ item, scale, isPulled }: { item: Item; scale
             <Cover picture={picture} title={title} size="s" isMoving={isPulled} />
           </span>
         )}
-      </Link>
+      </ItemLink>
     </li>
   );
 });

@@ -50,10 +50,18 @@ export const useStore = <T>(select: (state: State) => T): T => useSyncExternalSt
 export const useItem = (id: string): Item | undefined => useStore(({ items }) => items.find((item) => item.id === id));
 export const useEntry = (id: string): Entry | undefined => useStore(({ entries }) => entries.find((entry) => entry.id === id));
 
-export function putItem(item: Item): void {
-  const isKnown = state.items.some(({ id }) => id === item.id);
-  setState({ items: isKnown ? state.items.map((known) => (known.id === item.id ? item : known)) : [item, ...state.items] });
+// All at once, because the collection is drawn anew for each change of it. A new one goes first.
+export function putItems(items: readonly Item[]): void {
+  const added = new Map(items.map((item) => [item.id, item]));
+  const known = state.items.map((item) => {
+    const changed = added.get(item.id);
+    added.delete(item.id);
+    return changed ?? item;
+  });
+  setState({ items: [...added.values(), ...known] });
 }
+
+export const putItem = (item: Item): void => putItems([item]);
 
 export function dropItem(id: string): void {
   setState({ items: state.items.filter((item) => item.id !== id) });

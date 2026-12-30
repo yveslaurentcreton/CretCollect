@@ -330,6 +330,97 @@ test('going back lands where one was, or at the item that one swept to', async (
   await expect(tile('Shelf Filler 40')).toBeInViewport();
 });
 
+test('several items get the same place at once, each keeps what is its own, and that can be undone', async ({ page, request }) => {
+  await keep(request, ['Sky Harbour', 'Night Ferry Express', 'Harbour Lamps', 'The Salt Ledger']);
+  const read = async () => Object.fromEntries((await (await request.get('/api/items')).json()).items.map(({ title, details, copy }) => [title, { publisher: details.publisher, ...copy }]));
+  const { items } = await (await request.get('/api/items')).json();
+  const idOf = (title) => items.find((item) => item.title === title).id;
+  await request.patch(`/api/items/${idOf('Sky Harbour')}`, { data: { copy: { location: 'Attic', tags: ['Gift'] } } });
+  const before = await read();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Select' }).click();
+  await page.getByRole('checkbox', { name: /Harbour Lamps/ }).click();
+  await expect(page.getByText('1 selected')).toBeVisible();
+  await page.getByRole('checkbox', { name: /Harbour Lamps/ }).click();
+  await expect(page.getByRole('button', { name: 'Change' })).toBeDisabled();
+
+  // Everything of one kind, whichever way it is shown.
+  await page.getByRole('button', { name: /^Games/ }).click();
+  await page.getByRole('button', { name: 'List' }).click();
+  await page.getByRole('group', { name: 'Select' }).getByRole('button', { name: 'All' }).click();
+  await expect(page.getByText('2 selected')).toBeVisible();
+  await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Change' }).click();
+
+  const sheet = page.getByRole('dialog', { name: 'Change 2 items' });
+  await expect(sheet.getByText('Location · differs')).toBeVisible();
+  await sheet.getByLabel('Location').fill('Study');
+  await sheet.getByRole('button', { name: 'Complete', exact: true }).click();
+  await sheet.getByRole('button', { name: 'As new' }).click();
+  await sheet.getByRole('button', { name: 'As new' }).click();
+  await sheet.getByLabel('Tags').fill('Flea market');
+
+  // Down to what stands below the usual ones.
+  await sheet.getByRole('button', { name: 'More' }).click();
+  await sheet.getByLabel('Publisher').fill('Fabrikam');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.getByText('2 items are changed')).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  expect(await read()).toEqual({
+    ...before,
+    'Sky Harbour': { publisher: 'Fabrikam', location: 'Study', completeness: 'complete', tags: ['Gift', 'Flea market'] },
+    'Night Ferry Express': { publisher: 'Fabrikam', location: 'Study', completeness: 'complete', tags: ['Flea market'] },
+  });
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(read).toEqual(before);
+});
+
+test('holding an item begins a choice, holding another one takes all between them, and back ends it in the same place', async ({ page, request }) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  const titles = Array.from({ length: 40 }, (_, index) => `Shelf Filler ${index + 11}`);
+  await Promise.all(titles.map((title) => request.post('/api/items', { data: { kind: 'game', title } })));
+  await page.goto('/');
+  await sortBy(page, 'Title');
+  await page.evaluate(() => window.scrollTo(0, 640));
+  const of = (title) => page.locator('.copy', { hasText: title });
+
+  // As a finger does it: down, a while, and up, after which a browser may still report a press.
+  const hold = async (title) => {
+    const finger = { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: 40, clientY: 200 };
+    await of(title).dispatchEvent('pointerdown', finger);
+    await page.waitForTimeout(500);
+    await of(title).dispatchEvent('pointerup', finger);
+    await of(title).dispatchEvent('click');
+  };
+  const place = () => page.evaluate(() => window.scrollY);
+  await expect(of('Shelf Filler 26')).toBeVisible();
+  const began = await place();
+  await hold('Shelf Filler 26');
+  await expect(page.getByRole('checkbox', { name: 'Shelf Filler 26' })).toBeChecked();
+  await expect(page.getByText('1 selected')).toBeVisible();
+  expect(await place()).toBe(began);
+  await hold('Shelf Filler 31');
+  await expect(page.getByText('6 selected')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Shelf Filler 29' }).press('Space');
+  await expect(page.getByText('5 selected')).toBeVisible();
+
+  const ended = await place();
+  await page.goBack();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Scan' })).toBeVisible();
+  expect(await place()).toBe(ended);
+
+  // A finger that moves on is scrolling, and a short press opens the item as always.
+  await of('Shelf Filler 26').dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: 40, clientY: 200 });
+  await of('Shelf Filler 26').dispatchEvent('pointermove', { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: 40, clientY: 170 });
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await of('Shelf Filler 26').click();
+  await expect(page.getByRole('heading', { name: 'Shelf Filler 26', level: 1 })).toBeVisible();
+});
+
 test('a change is there at once, also on another device', async ({ page, context, request }) => {
   await keep(request, ['Sky Harbour']);
   const other = await context.newPage();
@@ -478,7 +569,7 @@ test('no screen is wider than a small phone, however long the texts are', async 
   await expect.poll(async () => (await (await request.get('/api/queue')).json()).entries.every(({ state }) => state === 'check' || state === 'notFound')).toBe(true);
   const { entries } = await (await request.get('/api/queue')).json();
   await request.patch(`/api/items/${items[0].id}`, { data: { title: 'Clouds'.repeat(20), copy: { location: 'Attic'.repeat(20), tags: ['one', 'Two words'.repeat(9)], notes: 'x'.repeat(300) } } });
-  for (const path of ['/', ...items.flatMap(({ id }) => [`/items/${id}`, `/items/${id}/edit`]), '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings']) {
+  for (const path of ['/', '/choose', ...items.flatMap(({ id }) => [`/items/${id}`, `/items/${id}/edit`]), '/queue', ...entries.map(({ id }) => `/queue/${id}`), '/scan', '/add', '/settings']) {
     await page.goto(path);
     await page.locator('main').waitFor({ state: 'attached' });
     await page.waitForTimeout(250);

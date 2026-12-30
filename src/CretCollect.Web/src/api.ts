@@ -115,6 +115,10 @@ export interface ItemInput {
   copy?: Record<string, FieldValue | null>;
 }
 
+export interface OneOfSeveral extends ItemInput {
+  id: string;
+}
+
 export class ApiError extends Error {
   // By field, such as "title" or "details.platform".
   readonly fields: Readonly<Record<string, string[]>>;
@@ -172,6 +176,7 @@ export const api = {
   },
   addItem: (input: ItemInput) => read<Item>('POST', '/api/items', input),
   changeItem: (id: string, input: ItemInput) => read<Item>('PATCH', `/api/items/${id}`, input),
+  changeItems: (items: OneOfSeveral[]) => read<Item[]>('PATCH', '/api/items', { items }),
   deleteItem: async (id: string) => void (await ask('DELETE', `/api/items/${id}`)),
   sources: (id: string) => read<Source[]>('GET', `/api/items/${id}/sources`),
   addPicture: (picture: Blob) => read<Picture>('POST', '/api/pictures', picture),

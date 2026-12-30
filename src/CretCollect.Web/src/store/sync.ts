@@ -1,6 +1,6 @@
 import { api, ApiError, type Code, type Entry, type Item, type Pause } from '../api';
 import { disk } from './disk';
-import { dropItem, getState, putEntry, putItem, setState, type State } from './store';
+import { dropItem, getState, putEntry, putItems, setState, type State } from './store';
 
 // Keeps the store, the service and the copy on this device equal.
 
@@ -96,8 +96,8 @@ function listen(): void {
   // First listen, then read: a change in between then arrives twice instead of never.
   hear('ready', () => void refresh());
   hear('still', () => undefined);
-  on<{ item: Item; version: string }>('item', ({ item, version }) => {
-    putItem(item);
+  on<{ items: Item[]; version: string }>('items', ({ items, version }) => {
+    putItems(items);
     setState({ version });
     keepCollection();
   });
