@@ -100,6 +100,7 @@ public sealed partial class DocumentationTests
         FieldForm.LongText => "Text of several lines",
         FieldForm.Price => "Amount",
         FieldForm.Rating => "1 to 5 stars",
+        FieldForm.Place => "One of [your places](collection.md#your-places)",
         _ => field.Form.ToString(),
     };
 

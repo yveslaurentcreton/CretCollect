@@ -11,6 +11,8 @@ export interface State {
   isOnline: boolean;
   items: readonly Item[];
   version: string | null;
+  // The ones that the user listed. An item may stand somewhere else.
+  places: readonly string[];
   entries: readonly Entry[];
   pause: Pause | null;
   // Codes that the service does not have yet.
@@ -24,6 +26,7 @@ let state: State = {
   isOnline: true,
   items: [],
   version: null,
+  places: [],
   entries: [],
   pause: null,
   outbox: [],

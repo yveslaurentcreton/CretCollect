@@ -25,6 +25,7 @@ The last one gives the address of the app. Enter a barcode from
 | --- | --- |
 | `src/CretCollect.Api/Collection` | Items, the fields with their rules, and the export |
 | `src/CretCollect.Api/Queue` | Entries, the worker that has them looked up, and keeping them |
+| `src/CretCollect.Api/Places` | The places that a user listed, and giving one another name |
 | `src/CretCollect.Api/Lookups` | The client of CretProduct |
 | `src/CretCollect.Api/Pictures`, `Live`, `Data` | Pictures and their sizes; changes for open screens; the database |
 | `src/CretCollect.Web/src/screens` | The screens of the app, built from `parts` |

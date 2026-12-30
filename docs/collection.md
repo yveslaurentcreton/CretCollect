@@ -54,6 +54,21 @@ without saving, a message offers to go on for as long as it is in sight.
 **Delete from the collection** stands below the form. It asks first, because it cannot be
 undone.
 
+## Your places
+
+The place of an item is a choice from a list of your own, such as "Living room" or
+"Attic, box 2". **New place** adds one while you fill in an item. While you write, the
+ones that fit stay in sight, so you see whether it is there already.
+
+**Settings**, then **Change the places** shows all of them with how many items each holds:
+
+- **Another name** goes along to everything that stands there, also to what is still in the
+  queue.
+- **The name of another place** makes one of the two. That is asked first.
+- **Removing** a place that is not empty asks where its items go.
+
+The list belongs to the collection, so it is the same on all your devices.
+
 ## Changing several at once
 
 For what a whole shelf has in common, such as its place:

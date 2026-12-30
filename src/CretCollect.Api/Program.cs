@@ -7,6 +7,7 @@ using Api.Data;
 using Api.Live;
 using Api.Lookups;
 using Api.Pictures;
+using Api.Places;
 using Api.Queue;
 using Microsoft.AspNetCore.ResponseCompression;
 
@@ -35,6 +36,7 @@ builder.Services.AddData();
 builder.Services.AddCollection();
 builder.Services.AddLookups();
 builder.Services.AddQueue();
+builder.Services.AddPlaces();
 
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -56,6 +58,7 @@ app.MapItems();
 app.MapExport();
 app.MapPictures();
 app.MapQueue();
+app.MapPlaces();
 app.MapLookupService();
 app.MapLive();
 app.Map("/api/{**rest}", () => TypedResults.NotFound());

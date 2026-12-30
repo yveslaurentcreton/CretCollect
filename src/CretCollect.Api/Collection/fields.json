@@ -196,8 +196,8 @@
       ]
     },
     {
-      "key": "location", "kinds": ["game", "film", "music", "book", "other"], "form": "text", "filter": true,
-      "name": { "en": "Location", "nl": "Plaats" }
+      "key": "location", "kinds": ["game", "film", "music", "book", "other"], "form": "place", "filter": true,
+      "name": { "en": "Place", "nl": "Plaats" }
     },
     {
       "key": "progress", "kinds": ["game"], "form": "choice", "filter": true,

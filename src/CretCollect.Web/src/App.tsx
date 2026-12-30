@@ -22,6 +22,7 @@ import { showToast } from './toasts';
 // Fetched when they are needed. The service worker has them ready.
 const ScanScreen = lazy(() => import('./screens/ScanScreen').then(({ ScanScreen: component }) => ({ default: component })));
 const SettingsScreen = lazy(() => import('./screens/SettingsScreen').then(({ SettingsScreen: component }) => ({ default: component })));
+const PlacesScreen = lazy(() => import('./screens/PlacesScreen').then(({ PlacesScreen: component }) => ({ default: component })));
 const AddScreen = lazy(() => import('./screens/AddScreen').then(({ AddScreen: component }) => ({ default: component })));
 
 export function App() {
@@ -79,7 +80,7 @@ function Screen({ section, id, isEditing }: { section: string; id: string | unde
     case 'add':
       return <AddScreen />;
     case 'settings':
-      return <SettingsScreen />;
+      return id === 'places' ? <PlacesScreen /> : <SettingsScreen />;
     default:
       return (
         <div className="empty">

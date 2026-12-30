@@ -150,6 +150,12 @@ internal sealed class QueueEntry
         Wait(now);
     }
 
+    public void ChangeCopy(FieldValues copy, DateTimeOffset now)
+    {
+        Copy = copy;
+        ChangedAt = now;
+    }
+
     public void Keep(ItemId itemId, DateTimeOffset now)
     {
         ItemId = itemId;

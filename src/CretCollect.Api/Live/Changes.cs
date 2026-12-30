@@ -44,6 +44,9 @@ internal sealed class Changes(IOptions<JsonOptions> json, IHostApplicationLifeti
         Send("itemRemoved", new { id = id.Value, version = CollectionVersion });
     }
 
+    // Says as well which place was replaced and by what, for a device that remembers one.
+    public void PlacesChanged(IReadOnlyList<string> places, string? replaced = null, string? by = null) => Send("places", new { places, replaced, by });
+
     public void EntryChanged(QueueEntry entry) => Send("entry", entry.ToResponse());
 
     public void PauseChanged(QueuePause? pause) => Send("pause", new { pause });

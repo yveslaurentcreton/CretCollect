@@ -13,6 +13,9 @@ internal enum FieldForm
     Price,
     Choice,
     Rating,
+
+    // The name of a place, out of the list of the user.
+    Place,
 }
 
 internal sealed record FieldChoice(string Key, IReadOnlyDictionary<string, string> Name);

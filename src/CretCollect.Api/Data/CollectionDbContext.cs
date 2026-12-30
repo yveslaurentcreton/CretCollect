@@ -1,4 +1,5 @@
 using Api.Collection;
+using Api.Places;
 using Api.Queue;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,8 @@ internal sealed class CollectionDbContext(DbContextOptions<CollectionDbContext> 
     public DbSet<Item> Items => Set<Item>();
 
     public DbSet<QueueEntry> QueueEntries => Set<QueueEntry>();
+
+    public DbSet<Place> Places => Set<Place>();
 
     // SQLite cannot sort or compare a date with an offset.
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

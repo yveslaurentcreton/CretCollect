@@ -103,7 +103,7 @@ For every kind, as far as it makes sense there.
 | --- | --- | --- |
 | Completeness | `completeness` | Loose, With box, Complete, Sealed |
 | Condition | `condition` | As new, Very good, Good, Fair, Poor |
-| Location | `location` | Text |
+| Place | `location` | One of [your places](collection.md#your-places) |
 | Played | `progress` | To play, Playing, Finished, Stopped |
 | Finished on | `finishedOn` | Date: a year, a month or a day |
 | My rating | `rating` | 1 to 5 stars |

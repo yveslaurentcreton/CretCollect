@@ -1,10 +1,11 @@
 import { api, ApiError, type Code, type Entry, type FieldValue, type Item, type ItemInput, type Kind, type OneOfSeveral, type Picture } from './api';
 import { readBarcode, isBook } from './barcode';
 import { createId } from './id';
+import type { Place } from './places';
 import { preferences } from './preferences';
 import { navigate } from './router';
 import { changeEach, keepEach, type ChangesOfAll } from './several';
-import { dropItem, getState, putEntry, putItem, putItems } from './store/store';
+import { dropItem, getState, putEntry, putItem, putItems, setState } from './store/store';
 import { enter, keepCollection } from './store/sync';
 import { languageOf, textsIn } from './texts';
 import { hideToast, showToast } from './toasts';
@@ -210,6 +211,43 @@ export async function addPicture(file: Blob): Promise<Picture | null> {
 
     tellProblem(error);
     return null;
+  }
+}
+
+// Whether it was done. What stands in a place comes with the news of the service.
+async function changePlaces(change: () => Promise<string[]>): Promise<boolean> {
+  try {
+    setState({ places: await change() });
+    return true;
+  } catch (error) {
+    tellProblem(error);
+    return false;
+  }
+}
+
+export const addPlace = (name: string): Promise<boolean> => changePlaces(() => api.addPlace(name));
+
+const undoPlace = (change: () => Promise<string[]>) => ({
+  name: texts().undo,
+  run: () => {
+    hideToast();
+    void changePlaces(change);
+  },
+});
+
+export async function renamePlace({ name, count }: Place, by: string): Promise<boolean> {
+  const isDone = await changePlaces(() => api.replacePlace(name, by));
+  if (isDone) {
+    showToast({ text: texts().placeRenamed(by, count), action: undoPlace(() => api.replacePlace(by, name)) });
+  }
+
+  return isDone;
+}
+
+// By another place, or by none. Only what nothing stood in can be taken back.
+export async function replacePlace({ name, count }: Place, by: string | null): Promise<void> {
+  if (await changePlaces(() => api.replacePlace(name, by))) {
+    showToast({ text: count > 0 && by !== null ? texts().movedTo(count, by) : texts().deleted(name), ...(count === 0 && by === null && { action: undoPlace(() => api.addPlace(name)) }) });
   }
 }
 
