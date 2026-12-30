@@ -17,7 +17,7 @@ let used = 12;
 
 const sources = [
   { id: 1, url: 'https://northwind.example/', title: 'Northwind Shop', kind: 'shop', code: 'seen' },
-  { id: 2, url: 'https://collectors.example/', title: 'The Collectors Index | Everything about every edition, version, region and barcode of games, films, albums and books', kind: 'database', code: 'seen' },
+  { id: 2, url: 'https://editions.example/', title: 'The Edition Index | Everything about every edition, version, region and barcode of games, films, albums and books', kind: 'database', code: 'seen' },
   { id: 3, url: 'https://archive.example/', title: 'Fabrikam Archive', kind: 'database', code: 'reported' },
 ];
 

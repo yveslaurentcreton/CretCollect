@@ -30,7 +30,7 @@ anything up; press **Edit** and the values of the other pages are there to choos
 
 ## When nothing is found
 
-Let it be looked up as another kind, or press **Edit** and fill it in yourself. The
+Open it and let it be looked up as another kind, or fill in its details yourself. The
 barcode is there already.
 
 ## When the queue waits

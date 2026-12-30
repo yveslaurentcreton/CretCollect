@@ -55,6 +55,7 @@
   .cells { padding-right: 20px; }
   .measure { margin-right: 20px; }
   .line { font-size: 15px; }
+  .line [data-column] { font-stretch: inherit; }
   .line:hover { background: var(--track); }
   .line .cap { margin-right: 8px; }
   .copy:hover .side, .spine:not(.pulled):hover { translate: 0 -5px; }

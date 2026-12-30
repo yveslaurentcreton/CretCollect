@@ -32,7 +32,7 @@ public sealed class QueueTests
             """{"platform":"PlayStation 2","region":"PAL","edition":"Standard","genre":["Adventure"],"releaseDate":"2003-05-02","code":"SLES-99001"}""",
             proposal["details"]!.ToJsonString());
         Assert.Equal("same", proposal["pictures"]![0]!.Text("match"));
-        Assert.Equal("https://collectors.example/sky-harbour", proposal["sources"]![1]!.Text("title"));
+        Assert.Equal("https://editions.example/sky-harbour", proposal["sources"]![1]!.Text("title"));
         var question = Assert.Single(application.CretProduct.Questions);
         Assert.Equal("game", question.Text("type"));
     }

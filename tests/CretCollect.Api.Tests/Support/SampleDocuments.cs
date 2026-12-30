@@ -39,7 +39,7 @@ internal static class SampleDocuments
         ["images"] = new JsonArray(Image(Front, "same")),
         ["sources"] = new JsonArray(
             new JsonObject { ["id"] = 1, ["url"] = "https://northwind.example/sky-harbour", ["title"] = "Sky Harbour at Northwind", ["kind"] = "shop", ["code"] = "seen" },
-            new JsonObject { ["id"] = 2, ["url"] = "https://collectors.example/sky-harbour", ["title"] = "", ["kind"] = "database", ["code"] = "seen" }),
+            new JsonObject { ["id"] = 2, ["url"] = "https://editions.example/sky-harbour", ["title"] = "", ["kind"] = "database", ["code"] = "seen" }),
         ["run"] = null,
     };
 
