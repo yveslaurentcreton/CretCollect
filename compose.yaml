@@ -3,6 +3,11 @@
 #   docker compose up --detach
 #
 # Then open http://localhost:8081 to add an AI provider to CretProduct, and http://localhost:8080 for your collection.
+#
+# Do you have a CretProduct already? Write these two lines in a file .env beside this one, and nothing here has to change:
+#
+#   CRETPRODUCT_ADDRESS=http://products.example.com:8080
+#   CRETPRODUCT_COUNT=0
 
 name: cretcollect
 
@@ -16,7 +21,8 @@ services:
       # Only this machine reaches it. See docs/phone.md to use it on your phone.
       - "127.0.0.1:8080:8080"
     environment:
-      Lookups__Address: http://cretproduct:8080
+      # Where CretProduct answers: the one below, or your own. Left empty, nothing is looked up.
+      Lookups__Address: ${CRETPRODUCT_ADDRESS-http://cretproduct:8080}
       # The currency of what you paid, in three letters.
       # Collection__Currency: EUR
     volumes:
@@ -26,8 +32,9 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
-  # Looks up what you scan. Leave it out when you have one already, and give its address above.
+  # Looks up what you scan. With CRETPRODUCT_COUNT=0 it is not started.
   cretproduct:
+    scale: ${CRETPRODUCT_COUNT:-1}
     image: ghcr.io/yveslaurentcreton/cretproduct:0.2.0
     container_name: cretproduct
     restart: unless-stopped

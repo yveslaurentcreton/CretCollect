@@ -43,13 +43,18 @@ Next: [put it on your phone](phone.md), or read more about [scanning](scanning.m
 
 ## You have a CretProduct already
 
-Leave the service `cretproduct` and the volume `lookups` out of `compose.yaml`, and give
-the address of your own one:
+Write its address in a file `.env` beside `compose.yaml`, and leave the one of the Compose
+file out:
 
-```yaml
-    environment:
-      Lookups__Address: http://products.example.com:8080
+```sh
+CRETPRODUCT_ADDRESS=http://products.example.com:8080
+CRETPRODUCT_COUNT=0
 ```
+
+Start it as above; every other command stays the same as well. The address has to be one
+that the container can reach, so not `localhost`. **Settings** in the app says whether
+CretProduct answers. Take the two lines away, and the one of the Compose file is back,
+with everything that it looked up before.
 
 ## Remove it
 

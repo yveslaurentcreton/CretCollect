@@ -6,7 +6,7 @@ are in [its documentation](https://yveslaurentcreton.github.io/CretProduct/confi
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `AllowedHosts` | `*` | Host names or IP addresses under which CretCollect answers, separated by `;`. Name yours, so that a web page elsewhere cannot reach it through a name of its own |
-| `Lookups__Address` | none; set in the Compose file | Where [CretProduct](lookups.md) answers, such as `http://cretproduct:8080` |
+| `Lookups__Address` | none; the Compose file takes it from [`CRETPRODUCT_ADDRESS`](installation.md#you-have-a-cretproduct-already) | Where [CretProduct](lookups.md) answers, such as `http://cretproduct:8080` |
 | `Lookups__AtOnce` | `4` | Codes that are looked up at the same time, from 1 to 10 |
 | `Collection__Currency` | `EUR` | The currency of what you paid, in three capital letters |
 | `Data__Directory` | `/data` in the container | Where everything is stored |

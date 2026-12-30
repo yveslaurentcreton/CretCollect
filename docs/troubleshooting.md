@@ -6,7 +6,7 @@
 | "The camera was refused" | Allow the camera for this address in the settings of the browser. On an iPhone: **Settings**, **Apps**, **Safari**, **Camera** |
 | The camera does not read a code | Hold it a little further away, so that the picture is sharp, and straight. Use **Light** in the dark. A curved or damaged code goes in by **Type** |
 | "This is not a valid barcode" | The last digit does not fit the others, so one is mistyped |
-| "CretProduct does not answer" | See whether it runs with `docker compose ps`, and whether `Lookups__Address` is right |
+| "CretProduct does not answer" | See whether it runs with `docker compose ps`. With [one of your own](installation.md#you-have-a-cretproduct-already), see whether its address is right |
 | Everything stays "Waiting for a connection" | The phone does not reach CretCollect. The codes are safe on the phone |
 | A wrong title or cover | Open the entry, and press **Look up again** at the bottom with the right kind |
 | Pressing something says "This was not saved" behind a proxy | The proxy has to pass the host name on. Without it, CretCollect takes the change for one of [another website](security.md#other-websites) |
